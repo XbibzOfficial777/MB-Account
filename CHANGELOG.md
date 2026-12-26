@@ -4,6 +4,14 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.7] - 2026-12-26
+
+### Diperbaiki
+
+- Adblock tidak lagi memblokir domain secara keseluruhan untuk aturan
+  filter yang spesifik path/opsi (mis. googlevideo), dan domain CDN
+  video dilindungi — video YouTube dan sejenisnya bisa diputar lagi.
+
 ## [1.0.6] - 2026-12-26
 
 ### Ditambahkan

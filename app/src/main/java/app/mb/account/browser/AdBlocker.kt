@@ -30,6 +30,16 @@ import kotlinx.coroutines.withContext
  */
 object AdBlocker {
 
+    // Video/media CDNs: blocking these breaks playback (YouTube etc).
+    private val PROTECTED_MEDIA_DOMAINS = setOf(
+        "googlevideo.com", "ytimg.com", "ggpht.com",
+        "googleusercontent.com", "youtube.com", "youtu.be",
+        "akamaized.net", "cloudfront.net", "fbcdn.net",
+        "cdninstagram.com", "twimg.com", "vimeocdn.com",
+        "jwplayer.com", "brightcove.com", "akamaized.net",
+        "video.twimg.com", "scontent.cdninstagram.com",
+    )
+
     private val LIST_URLS = listOf(
         "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt",
         "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt",
@@ -144,12 +154,39 @@ object AdBlocker {
         ruleCount = rules
     }
 
+    /**
+     * Only domain-wide rules become domain blocks: `||domain^`,
+     * optionally `$third-party`. Path-specific or option-restricted
+     * rules (e.g. `||googlevideo.com/videoplayback$...`) must NOT
+     * block the whole domain — that breaks video playback and sites.
+     */
     private fun extractDomain(rule: String): String? {
-        val end = rule.indexOfFirst { it == '^' || it == '/' || it == '$' || it == ':' }
-        val domain = (if (end >= 0) rule.substring(0, end) else rule)
+        val caret = rule.indexOf('^')
+        val dollar = rule.indexOf('$')
+        val domainEnd = when {
+            caret >= 0 -> caret
+            dollar >= 0 -> dollar
+            else -> rule.length
+        }
+        val domain = rule.substring(0, domainEnd)
             .trim()
             .lowercase()
             .removePrefix("*.")
+        // Anything between domain and options other than ^ means the
+        // rule is path/port specific: skip it.
+        val between = rule.substring(domainEnd)
+        val options = when {
+            between.isEmpty() -> ""
+            between == "^" -> ""
+            between.startsWith("^$") -> between.substring(2)
+            between.startsWith("$") -> between.substring(1)
+            else -> return null
+        }
+        if (options.isNotEmpty()) {
+            val allowed = setOf("third-party", "3p")
+            val parts = options.split(',').map { it.trim().lowercase() }
+            if (!parts.all { it in allowed }) return null
+        }
         if (domain.isEmpty() || domain.contains('*') || domain.contains(' ')) return null
         if (!domain.contains('.')) return null
         if (!domain.all { it.isLetterOrDigit() || it == '-' || it == '.' || it == '_' }) {
@@ -172,6 +209,7 @@ object AdBlocker {
         if (pageHost != null && registrableDomain(host) == registrableDomain(pageHost)) {
             return false
         }
+        if (registrableDomain(host) in PROTECTED_MEDIA_DOMAINS) return false
         if (matchesAny(host, allowedDomains)) return false
         return matchesAny(host, blockedDomains)
     }
