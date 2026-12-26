@@ -124,7 +124,14 @@ class BrowserSession(
             return entry
         }
         val settings = settingsProvider()
-        val webView = WebView(activity)
+        val webView = WebView(activity).apply {
+            // Explicit MATCH_PARENT: wrap_content makes 100vh pages
+            // measure a 0-height container and render blank.
+            layoutParams = android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+        }
         ensureServiceWorkerFilter()
         Profiles.attach(webView, account)
         val entry = Entry(
