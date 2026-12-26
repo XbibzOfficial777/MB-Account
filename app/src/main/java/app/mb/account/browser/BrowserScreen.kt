@@ -374,6 +374,15 @@ fun BrowserScreen(
             ?: session.obtain(activity, activeTab).webView.loadUrl(url)
     }
 
+    LaunchedEffect(fullscreenView) {
+        val activity = context as? Activity ?: return@LaunchedEffect
+        activity.requestedOrientation = if (fullscreenView != null) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
     BackHandler {
         when {
             fullscreenView != null -> {
@@ -858,6 +867,12 @@ fun BrowserScreen(
                 AndroidView(
                     factory = {
                         (view.parent as? ViewGroup)?.removeView(view)
+                        view.layoutParams = android.widget.FrameLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
+                        view.setBackgroundColor(android.graphics.Color.BLACK)
+                        view.keepScreenOn = true
                         view
                     },
                     modifier = Modifier.fillMaxSize(),

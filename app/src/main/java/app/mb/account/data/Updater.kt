@@ -122,8 +122,7 @@ object Updater {
         val notes = runCatching {
             get("https://raw.githubusercontent.com/$REPO/main/CHANGELOG.md")
                 .substringAfter("## [$version]", "")
-                .substringBefore("
-## [")
+                .substringBefore("\n## [")
                 .trim()
         }.getOrDefault("")
         return UpdateCheck.Available(
