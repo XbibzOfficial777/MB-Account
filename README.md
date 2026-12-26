@@ -4,7 +4,7 @@
 
 # MB Account
 
-**Browser multi-akun untuk Android — akun tanpa limit, sesi terpisah total.**
+**A multi-account browser for Android — unlimited accounts, fully isolated sessions.**
 
 [![Release](https://github.com/XbibzOfficial777/MB-Account/actions/workflows/release.yml/badge.svg)](https://github.com/XbibzOfficial777/MB-Account/actions/workflows/release.yml)
 [![Latest Release](https://img.shields.io/github/v/release/XbibzOfficial777/MB-Account?style=flat-square&color=E1061B&label=release)](https://github.com/XbibzOfficial777/MB-Account/releases/latest)
@@ -22,7 +22,7 @@
 [![Gradle](https://img.shields.io/badge/Gradle-9.9.4-02303A?style=for-the-badge&logo=gradle&logoColor=white)](https://gradle.org)
 [![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/XbibzOfficial777/MB-Account/actions)
 
-[🇮🇩 Bahasa Indonesia](README.md) · [🇬🇧 English](README.en.md) · [🇨🇳 中文](README.zh-CN.md)
+[🇬🇧 English](README.md) · [🇮🇩 Bahasa Indonesia](README.id.md) · [🇨🇳 中文](README.zh-CN.md)
 
 [**⬇️ Download APK**](https://github.com/XbibzOfficial777/MB-Account/releases/latest)
 
@@ -32,67 +32,67 @@
 
 ---
 
-## Tentang
+## About
 
-**MB Account** adalah aplikasi Android native untuk mengelola banyak akun web
-dalam satu tempat. Setiap akun punya sesi browser sendiri yang **terisolasi
-penuh** — cookie, local/session storage, IndexedDB, cache, dan service worker
-tidak pernah tercampur antar akun. Login akun A tidak akan mengganggu akun B,
-sebanyak apa pun akunmu.
+**MB Account** is a native Android app for managing many web accounts in one
+place. Every account gets its own browser session, **fully isolated** —
+cookies, local/session storage, IndexedDB, cache and service workers never
+mix between accounts. Signing in to account A never disturbs account B,
+no matter how many accounts you have.
 
-Dibangun dengan **Kotlin + Jetpack Compose + Material 3 Expressive**, tema
-hitam–merah dari ikonnya, animasi spring yang smooth, dan splash screen
-dinamis. Ringan: dependensi sengaja sedikit, release di-shrink R8 full mode.
+Built with **Kotlin + Jetpack Compose + Material 3 Expressive**, a black-and-red
+theme taken from its icon, smooth spring animations and an animated splash
+screen. Lightweight by design: few dependencies, R8 full-mode shrinking.
 
 > Package: `app.mb.account` · Developer: **Xbibz Official Technology ID**
 
-## Fitur
+## Features
 
-### Akun
-- ♾️ **Tanpa limit** — tambah satu, atau **banyak sekaligus** (mis. `Akun 1` s.d. `Akun 100`)
-- Edit, duplikat, pin, tag, warna, cari, urut (terakhir dibuka / nama / terbaru)
-- Tampilan list / grid, akun sementara (data dihapus saat browser ditutup)
-- **Multi-select + Pilih semua**: hapus akun, bersihkan cache, hapus data — **batch**
-- Ekspor / impor daftar akun (JSON, tanpa cookie)
+### Accounts
+- ♾️ **No limit** — add one, or **many at once** (e.g. `Account 1` … `Account 100`)
+- Edit, duplicate, pin, tag, color, search, sort (recent / name / newest)
+- List / grid layouts, temporary accounts (data wiped when the browser closes)
+- **Multi-select + Select all**: batch delete, batch clear cache, batch clear data
+- Export / import account lists (JSON, never cookies)
 
-### Browser per akun
-- 🔍 **Omnibox pintar** ala Chrome/Brave: ketik domain langsung dibuka,
-  ketik kata jadi pencarian. Default halaman awal **Google**
-- Saran alamat dari bookmark & riwayat akun itu sendiri
-- Tab per akun, bookmark, riwayat, unduhan, cari di halaman
-- Upload file, izin kamera/mikrofon/lokasi, video fullscreen,
-  popup jadi tab baru, menu konteks tautan & gambar
-- Mode desktop, gelapkan situs, ukuran teks
-- 🛡️ **Adblock bawaan, aktif secara default** — daftar filter
-  [uBlock Origin](https://github.com/gorhill/uBlock) (uAssets) +
-  EasyList/EasyPrivacy versi terbaru, diperbarui otomatis
-- 🔗 Redirect tautan ke app lain (Telegram, WhatsApp, Instagram, dll),
-  bisa dimatikan lewat **Pengaturan → Nonaktifkan Redirect ke App Secara Otomatis**
-- Ganti akun cepat tanpa keluar dari browser
-- Buka tautan dari aplikasi lain → pilih akun tujuan
+### Per-account browser
+- 🔍 **Smart omnibox** like Chrome/Brave: type a domain to open it,
+  type words to search. Default start page is **Google**
+- Address suggestions from that account's own bookmarks and history
+- Tabs per account, bookmarks, history, downloads, find in page
+- File uploads, camera/mic/location permissions, fullscreen video,
+  popups open as tabs, link & image context menus
+- Desktop mode, darken websites, text size
+- 🛡️ **Built-in adblock, on by default** — latest
+  [uBlock Origin](https://github.com/gorhill/uBlock) filter lists (uAssets) +
+  EasyList/EasyPrivacy, auto-updated
+- 🔗 Link redirects to other apps (Telegram, WhatsApp, Instagram, …),
+  can be blocked via **Settings → Disable Automatic App Redirects**
+- Quick account switching without leaving the browser
+- Open links from other apps → pick the target account
 
-### Keamanan & privasi
-- 🔐 Isolasi profil WebView per akun (AndroidX WebKit multi-profile)
-- Kunci aplikasi (sidik jari / PIN), proteksi screenshot
-- Backup cloud dimatikan — sesi tidak keluar dari perangkat
-- Hapus cache / hapus data per akun atau semua akun
+### Security & privacy
+- 🔐 Per-account WebView profile isolation (AndroidX WebKit multi-profile)
+- App lock (fingerprint / PIN), screenshot protection
+- Cloud backup disabled — sessions never leave the device
+- Clear cache / clear data per account or for all accounts
 
-### Pengaturan
-Tema sistem/terang/gelap · warna dinamis · mesin pencari
-(Google/Bing/DuckDuckGo/Brave) · halaman awal · JavaScript · cookie ·
-cookie pihak ketiga · dan lainnya.
+### Settings
+System/light/dark theme · dynamic color · search engine
+(Google/Bing/DuckDuckGo/Brave) · start page · JavaScript · cookies ·
+third-party cookies · and more.
 
 ## Download
 
-APK release ter-signing ada di
+Signed release APKs live on
 [**GitHub Releases**](https://github.com/XbibzOfficial777/MB-Account/releases/latest).
-Butuh Android 8.0 (API 26) ke atas. Isolasi sesi penuh membutuhkan System
-WebView modern yang mendukung multi-profile (umum di perangkat saat ini);
-statusnya bisa dicek di **Pengaturan → Tentang → Isolasi sesi**.
+Requires Android 8.0 (API 26) or newer. Full session isolation needs a modern
+System WebView with multi-profile support (standard on current devices);
+check **Settings → About → Session isolation**.
 
 ## Tech Stack
 
-| Komponen | Versi |
+| Component | Version |
 |---|---|
 | Kotlin | 2.5.0 |
 | Jetpack Compose | BOM 2026.12.00 (UI 1.13.1) |
@@ -103,94 +103,95 @@ statusnya bisa dicek di **Pengaturan → Tentang → Isolasi sesi**.
 | compileSdk / targetSdk / minSdk | 37.1 / 37 / 26 |
 | JDK | 21 |
 
-## Arsitektur
+## Architecture
 
-Satu modul, tanpa library berat. State tunggal di `Store` (DataStore + JSON),
-WebView per tab dikelola `BrowserSession` dengan LRU, isolasi di `Profiles`.
+One module, no heavy libraries. A single `Store` holds state (DataStore +
+JSON), `BrowserSession` manages per-tab WebViews with an LRU cap, and
+`Profiles` owns isolation.
 
 ```
 app/src/main/java/app/mb/account/
-├── MainActivity.kt          # navigasi, splash, kunci app, intent tautan
+├── MainActivity.kt          # navigation, splash, app lock, link intents
 ├── data/
 │   ├── Models.kt            # Account, Tab, Bookmark, History, Settings
-│   ├── Store.kt             # state + persistensi DataStore
-│   └── UrlResolver.kt       # omnibox: alamat vs pencarian
+│   ├── Store.kt             # state + DataStore persistence
+│   └── UrlResolver.kt       # omnibox: address vs search
 ├── browser/
-│   ├── Profiles.kt          # profil WebView per akun + clear cache/data
-│   ├── BrowserSession.kt    # WebView, callback, unduhan, popup
-│   ├── BrowserScreen.kt     # omnibox, toolbar, tab, find-in-page
-│   ├── BrowserSheets.kt     # tab, menu, bookmark/riwayat, ganti akun
-│   └── BrowserDialogs.kt    # dialog JS, auth, SSL, lokasi
+│   ├── Profiles.kt          # per-account WebView profiles, clear cache/data
+│   ├── BrowserSession.kt    # WebViews, callbacks, downloads, popups
+│   ├── BrowserScreen.kt     # omnibox, toolbar, tabs, find-in-page
+│   ├── BrowserSheets.kt     # tabs, menu, bookmarks/history, switcher
+│   └── BrowserDialogs.kt    # JS, auth, SSL, geolocation dialogs
 └── ui/
-    ├── Theme.kt             # Material 3 Expressive, hitam–merah
-    ├── SplashScreen.kt      # splash animasi
-    ├── AccountsScreen.kt    # daftar akun + multi-select batch
-    ├── AccountEditor.kt     # tambah/edit/tambah banyak
-    ├── SettingsScreen.kt    # pengaturan + tentang
-    └── AppLock.kt           # biometrik / PIN
+    ├── Theme.kt             # Material 3 Expressive, black & red
+    ├── SplashScreen.kt      # animated splash
+    ├── AccountsScreen.kt    # account list + batch multi-select
+    ├── AccountEditor.kt     # add / edit / add many
+    ├── SettingsScreen.kt    # settings + about
+    └── AppLock.kt           # biometric / PIN
 ```
 
 ## Build
 
-Butuh JDK 21 dan Android SDK Platform 37.1 + Build-Tools 37.0.0.
+Requires JDK 21 and Android SDK Platform 37.1 + Build-Tools 37.0.0.
 
 ```bash
 git clone https://github.com/XbibzOfficial777/MB-Account.git
 cd MB-Account
-./gradlew :app:testDebugUnitTest   # unit test
-./gradlew :app:assembleDebug       # APK debug
+./gradlew :app:testDebugUnitTest   # unit tests
+./gradlew :app:assembleDebug       # debug APK
 ```
 
-Build resmi berjalan di **GitHub Actions** — lihat
+Official builds run on **GitHub Actions** — see
 [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
-## Signing & Rilis Otomatis
+## Signing & Automated Releases
 
-Release di-build dan diterbitkan otomatis oleh GitHub Actions setiap push ke
-`main` atau tag `vX.Y.Z`: unit test → build release (minify + shrink
-resources + **R8 full mode**, ter-signing) → verifikasi tanda tangan →
-upload **APK per-ABI (armeabi-v7a, arm64-v8a, x86, x86_64) + universal + AAB + SHA-256 + changelog** ke GitHub Releases. Signing memakai skema **V2 + V3 + V4** (tanpa V1), dan build dijaga **tanpa warning** (`allWarningsAsErrors`).
+Releases are built and published automatically by GitHub Actions on every
+push to `main` or a `vX.Y.Z` tag: unit tests → release build (minify +
+shrink resources + **R8 full mode**, signed) → signature verification →
+**per-ABI APKs (armeabi-v7a, arm64-v8a, x86, x86_64) + universal APK + AAB + SHA-256 + changelog** uploaded to GitHub Releases. Signing uses **V2 + V3 + V4** schemes (no V1), and the build is kept **warning-free** (`allWarningsAsErrors`).
 
-Signing key disimpan sebagai **GitHub Secrets**, tidak pernah di repo.
-Empat secret yang dibutuhkan:
+The signing key lives in **GitHub Secrets**, never in the repo.
+Four secrets are required:
 
-| Secret | Isi |
+| Secret | Value |
 |---|---|
-| `KEYSTORE_BASE64` | file keystore (`.jks`) dalam base64 satu baris |
-| `KEYSTORE_PASSWORD` | password keystore |
-| `KEY_ALIAS` | alias key, mis. `mbaccount` |
-| `KEY_PASSWORD` | password key |
+| `KEYSTORE_BASE64` | keystore file (`.jks`) as single-line base64 |
+| `KEYSTORE_PASSWORD` | keystore password |
+| `KEY_ALIAS` | key alias, e.g. `mbaccount` |
+| `KEY_PASSWORD` | key password |
 
-Buat keystore sendiri (Linux/macOS/Termux):
+Create your own keystore (Linux/macOS/Termux):
 
 ```bash
 keytool -genkeypair -v -keystore mb-account.jks -alias mbaccount \
   -keyalg RSA -keysize 4096 -validity 10000 \
   -dname "CN=Xbibz Official Technology ID, O=Xbibz Official Technology ID, C=ID"
 
-base64 -w0 mb-account.jks > keystore.b64   # isi KEYSTORE_BASE64 dari file ini
+base64 -w0 mb-account.jks > keystore.b64   # KEYSTORE_BASE64 comes from this file
 ```
 
-Lalu isi keempatnya di **Settings → Secrets and variables → Actions** repo
-ini. Simpan `mb-account.jks` dan password-nya baik-baik — key yang sama
-wajib dipakai untuk update berikutnya.
+Then fill all four under **Settings → Secrets and variables → Actions** in
+this repo. Keep `mb-account.jks` and its passwords safe — the same key is
+required for future updates.
 
-Versi diatur di `gradle.properties` (`appVersion`, `appVersionCode`) atau
-lewat tag `vX.Y.Z`. Changelog rilis diambil dari [`CHANGELOG.md`](CHANGELOG.md).
+Version comes from `gradle.properties` (`appVersion`, `appVersionCode`) or a
+`vX.Y.Z` tag. Release notes are taken from [`CHANGELOG.md`](CHANGELOG.md).
 
-## Privasi
+## Privacy
 
-MB Account tidak punya server, tidak ada akun MB, tidak ada analitik.
-Semua data (daftar akun, bookmark, riwayat, sesi) hanya ada di perangkatmu.
-Ekspor akun hanya berisi metadata — tidak pernah cookie atau kata sandi.
+MB Account has no server, no MB account, no analytics. Everything (account
+list, bookmarks, history, sessions) stays on your device. Account export
+contains metadata only — never cookies or passwords.
 
-## Kontribusi
+## Contributing
 
-Baca [`CONTRIBUTING.md`](CONTRIBUTING.md) dan [`AGENTS.md`](AGENTS.md).
-Bug dan usulan fitur lewat [Issues](https://github.com/XbibzOfficial777/MB-Account/issues).
-Celah keamanan: lihat [`SECURITY.md`](SECURITY.md).
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md).
+Bugs and feature requests go to [Issues](https://github.com/XbibzOfficial777/MB-Account/issues).
+Security reports: see [`SECURITY.md`](SECURITY.md).
 
-## Lisensi
+## License
 
 [MIT](LICENSE) © 2026 **Xbibz Official Technology ID**
 

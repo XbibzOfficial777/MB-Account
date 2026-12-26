@@ -15,7 +15,7 @@ Terima kasih sudah mau membantu MB Account.
   stack, signing, rilis).
 - Satu PR = satu perubahan fokus. Jelaskan **apa** dan **kenapa**.
 - Teks UI pendek, bahasa Indonesia.
-- Ubah README? Ubah juga `README.en.md` dan `README.zh-CN.md`.
+- Ubah README? Ubah juga `README.id.md` dan `README.zh-CN.md`.
 - Fitur baru yang terlihat user → tambah entri `CHANGELOG.md` bagian
   `[Unreleased]` atau versi berikutnya.
 - Jangan commit keystore, password, token, atau file `local.properties`.
