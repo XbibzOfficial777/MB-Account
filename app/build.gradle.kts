@@ -69,9 +69,12 @@ android {
 
     // Per-ABI APKs (armeabi-v7a, arm64-v8a, x86, x86_64) plus a universal
     // APK that installs anywhere. The AAB stays a single bundle.
+    // Disabled for the AAB build (-PabiSplits=false): AGP cannot build an
+    // app bundle while multiple APK splits are enabled.
     splits {
         abi {
-            isEnable = true
+            isEnable = providers.gradleProperty("abiSplits")
+                .map { it.toBoolean() }.getOrElse(true)
             reset()
             include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
             isUniversalApk = true

@@ -94,7 +94,9 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease :app:bundleRelease --console=plain
+        run: |
+          ./gradlew :app:bundleRelease -PabiSplits=false --console=plain
+          ./gradlew :app:assembleRelease --console=plain
 
       - name: Verify signatures & packages (per-ABI + universal)
         run: |
