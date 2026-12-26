@@ -22,8 +22,11 @@
   - [ ] Browser per akun: omnibox resolve URL/search ala Chrome/Brave
   - [ ] Tab per akun, bookmark, riwayat, unduhan, cari di halaman
   - [ ] Upload file, izin web, fullscreen video, popup jadi tab, menu konteks
-  - [ ] Pengaturan: tema, mesin pencari, JavaScript, cookie, desktop, dark web,
-        blokir pelacak, zoom, kunci aplikasi, proteksi layar
+  - [x] Pengaturan: tema, mesin pencari, JavaScript, cookie, desktop, dark web,
+        adblock uBlock Origin (default aktif, filter terbaru), zoom,
+        kunci aplikasi, proteksi layar
+  - [x] Redirect tautan ke app (Telegram, WhatsApp, dll) +
+        pengaturan "Nonaktifkan Redirect ke App Secara Otomatis" 
   - [ ] Hapus cache / hapus data per akun + semua akun
   - [ ] Ekspor / impor daftar akun (JSON, tanpa cookie)
   - [ ] Animasi + transisi smooth (MotionScheme Expressive, predictive back)

@@ -66,7 +66,10 @@ data class Settings(
     val thirdPartyCookies: Boolean = false,
     val desktopDefault: Boolean = false,
     val forceDarkWeb: Boolean = true,
-    val blockTrackers: Boolean = false,
+    /** Adblock with uBlock Origin filter lists, on by default. */
+    val adBlock: Boolean = true,
+    /** When true, links never auto-redirect out to other apps. */
+    val disableAutoAppRedirect: Boolean = false,
     val textZoom: Int = 100,
     val appLock: Boolean = false,
     val secureScreen: Boolean = false,

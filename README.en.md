@@ -62,7 +62,12 @@ screen. Lightweight by design: few dependencies, R8 full-mode shrinking.
 - Tabs per account, bookmarks, history, downloads, find in page
 - File uploads, camera/mic/location permissions, fullscreen video,
   popups open as tabs, link & image context menus
-- Desktop mode, darken websites, tracker blocking, text size
+- Desktop mode, darken websites, text size
+- 🛡️ **Built-in adblock, on by default** — latest
+  [uBlock Origin](https://github.com/gorhill/uBlock) filter lists (uAssets) +
+  EasyList/EasyPrivacy, auto-updated
+- 🔗 Link redirects to other apps (Telegram, WhatsApp, Instagram, …),
+  can be blocked via **Settings → Disable Automatic App Redirects**
 - Quick account switching without leaving the browser
 - Open links from other apps → pick the target account
 

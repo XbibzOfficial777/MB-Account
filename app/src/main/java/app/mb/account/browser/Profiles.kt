@@ -133,7 +133,7 @@ object Profiles {
 
 /** Small built-in tracker blocklist, used only when the setting is on. */
 object TrackerBlocker {
-    private val hosts = setOf(
+    val domains: Set<String> = setOf(
         "doubleclick.net", "googlesyndication.com", "googleadservices.com",
         "google-analytics.com", "googletagmanager.com", "adservice.google.com",
         "connect.facebook.net", "facebook.net", "analytics.twitter.com",
@@ -154,6 +154,6 @@ object TrackerBlocker {
     fun isTracker(host: String?): Boolean {
         if (host.isNullOrBlank()) return false
         val lower = host.lowercase()
-        return hosts.any { lower == it || lower.endsWith(".$it") }
+        return domains.any { lower == it || lower.endsWith(".$it") }
     }
 }

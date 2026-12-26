@@ -68,6 +68,7 @@ import app.mb.account.data.ThemeMode
 import app.mb.account.data.UrlResolver
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -81,6 +82,7 @@ fun SettingsScreen(
     val settings = state.settings
 
     var confirmClearData by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var homepageText by remember(settings.homepage) { mutableStateOf(settings.homepage) }
     var storageText by remember { mutableStateOf("…") }
     var zoom by remember(settings.textZoom) {
@@ -246,9 +248,35 @@ fun SettingsScreen(
             SwitchRow("Gelapkan situs", settings.forceDarkWeb) { value ->
                 store.updateSettings { it.copy(forceDarkWeb = value) }
             }
-            SwitchRow("Blokir pelacak", settings.blockTrackers) { value ->
-                store.updateSettings { it.copy(blockTrackers = value) }
+            SwitchRow(
+                title = "Adblock",
+                subtitle = "Filter uBlock Origin + EasyList",
+                checked = settings.adBlock,
+                onCheckedChange = { value ->
+                    store.updateSettings { it.copy(adBlock = value) }
+                },
+            )
+            if (settings.adBlock) {
+                ActionRow("Perbarui filter adblock") {
+                    Toast.makeText(context, "Mengunduh filter…", Toast.LENGTH_SHORT).show()
+                    scope.launch {
+                        val count = app.mb.account.browser.AdBlocker.refreshNow()
+                        Toast.makeText(
+                            context,
+                            if (count > 0) "Filter diperbarui · $count aturan" else "Gagal mengunduh filter",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
             }
+            SwitchRow(
+                title = "Nonaktifkan Redirect ke App Secara Otomatis",
+                subtitle = "Tautan Telegram, WhatsApp, dll tetap di dalam app",
+                checked = settings.disableAutoAppRedirect,
+                onCheckedChange = { value ->
+                    store.updateSettings { it.copy(disableAutoAppRedirect = value) }
+                },
+            )
             Column(Modifier.padding(vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

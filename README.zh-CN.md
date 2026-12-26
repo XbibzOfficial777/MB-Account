@@ -61,7 +61,12 @@ IndexedDB、缓存和 Service Worker 永不串扰。登录账号 A 不会影响�
 - 每账号标签页、书签、历史、下载、页内查找
 - 文件上传、摄像头/麦克风/定位权限、全屏视频、弹窗变新标签页、
   链接与图片长按菜单
-- 桌面模式、网页深色化、跟踪器拦截、文字大小
+- 桌面模式、网页深色化、文字大小
+- 🛡️ **内置广告拦截，默认开启** —— 最新
+  [uBlock Origin](https://github.com/gorhill/uBlock) 过滤列表（uAssets）+
+  EasyList/EasyPrivacy，自动更新
+- 🔗 链接跳转到其他应用（Telegram、WhatsApp、Instagram 等），
+  可在**设置 → 禁用自动跳转到应用**中关闭
 - 不离开浏览器即可快速切换账号
 - 从其他应用打开链接 → 选择目标账号
 

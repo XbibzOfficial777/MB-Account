@@ -62,7 +62,12 @@ dinamis. Ringan: dependensi sengaja sedikit, release di-shrink R8 full mode.
 - Tab per akun, bookmark, riwayat, unduhan, cari di halaman
 - Upload file, izin kamera/mikrofon/lokasi, video fullscreen,
   popup jadi tab baru, menu konteks tautan & gambar
-- Mode desktop, gelapkan situs, blokir pelacak, ukuran teks
+- Mode desktop, gelapkan situs, ukuran teks
+- 🛡️ **Adblock bawaan, aktif secara default** — daftar filter
+  [uBlock Origin](https://github.com/gorhill/uBlock) (uAssets) +
+  EasyList/EasyPrivacy versi terbaru, diperbarui otomatis
+- 🔗 Redirect tautan ke app lain (Telegram, WhatsApp, Instagram, dll),
+  bisa dimatikan lewat **Pengaturan → Nonaktifkan Redirect ke App Secara Otomatis**
 - Ganti akun cepat tanpa keluar dari browser
 - Buka tautan dari aplikasi lain → pilih akun tujuan
 

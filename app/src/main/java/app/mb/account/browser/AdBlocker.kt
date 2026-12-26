@@ -1,0 +1,212 @@
+package app.mb.account.browser
+
+import android.content.Context
+import android.net.Uri
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Built-in adblock powered by the uBlock Origin filter lists.
+ *
+ * WebView has no extension support, so MB Account runs the same public
+ * lists uBlock Origin ships (uAssets + EasyList + EasyPrivacy) through a
+ * small native engine:
+ *  - network rules (`||domain^`) block ad/tracker requests,
+ *  - exception rules (`@@||domain^`) whitelist,
+ *  - generic cosmetic rules (`##.selector`) hide leftover ad slots.
+ *
+ * Lists are downloaded from the upstream repositories, cached on device,
+ * and refreshed weekly (or manually from Settings), so blocking always
+ * uses the latest uBlock Origin filters. A small built-in domain set
+ * covers the first launch before the first download finishes.
+ */
+object AdBlocker {
+
+    private val LIST_URLS = listOf(
+        "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt",
+        "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt",
+        "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt",
+        "https://easylist.to/easylist/easylist.txt",
+        "https://easylist.to/easylist/easyprivacy.txt",
+    )
+
+    private const val CACHE_FILE = "adblock-filters.txt"
+    private const val META_FILE = "adblock-meta.txt"
+    private const val MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
+    private const val MAX_COSMETIC = 1500
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile
+    private var blockedDomains: Set<String> = TrackerBlocker.domains
+
+    @Volatile
+    private var allowedDomains: Set<String> = emptySet()
+
+    @Volatile
+    private var cosmeticSelectors: List<String> = emptyList()
+
+    @Volatile
+    var ruleCount: Int = 0
+        private set
+
+    @Volatile
+    var updatedAt: Long = 0L
+        private set
+
+    @Volatile
+    private var appContext: Context? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+        scope.launch {
+            loadFromCache()
+            val age = System.currentTimeMillis() - updatedAt
+            if (updatedAt == 0L || age > MAX_AGE_MS) {
+                refresh()
+            }
+        }
+    }
+
+    /** Force-download the latest uBlock Origin lists. Returns rule count. */
+    suspend fun refreshNow(): Int = withContext(Dispatchers.IO) { refresh() }
+
+    private fun refresh(): Int {
+        val context = appContext ?: return ruleCount
+        val downloaded = StringBuilder()
+        var success = 0
+        for (url in LIST_URLS) {
+            runCatching {
+                val connection = URL(url).openConnection() as HttpURLConnection
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 30_000
+                connection.setRequestProperty("User-Agent", "MB-Account-Adblock")
+                connection.inputStream.bufferedReader().use { reader ->
+                    downloaded.append(reader.readText()).append('\n')
+                }
+                success++
+            }
+        }
+        if (success == 0 || downloaded.isEmpty()) return ruleCount
+        val text = downloaded.toString()
+        runCatching {
+            File(context.filesDir, CACHE_FILE).writeText(text)
+            File(context.filesDir, META_FILE)
+                .writeText(System.currentTimeMillis().toString())
+        }
+        parse(text)
+        updatedAt = System.currentTimeMillis()
+        return ruleCount
+    }
+
+    private fun loadFromCache() {
+        val context = appContext ?: return
+        runCatching {
+            val meta = File(context.filesDir, META_FILE)
+            if (meta.exists()) {
+                updatedAt = meta.readText().trim().toLongOrNull() ?: 0L
+            }
+            val cache = File(context.filesDir, CACHE_FILE)
+            if (cache.exists() && cache.length() > 0) {
+                parse(cache.readText())
+            }
+        }
+    }
+
+    private fun parse(text: String) {
+        val blocked = HashSet<String>(TrackerBlocker.domains)
+        val allowed = HashSet<String>()
+        val cosmetic = ArrayList<String>()
+        var rules = 0
+        for (rawLine in text.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty() || line.startsWith("!") || line.startsWith("[")) continue
+            rules++
+            when {
+                line.startsWith("@@||") -> extractDomain(line.substring(4))
+                    ?.let { allowed.add(it) }
+
+                line.startsWith("||") -> extractDomain(line.substring(2))
+                    ?.let { blocked.add(it) }
+
+                line.startsWith("##") -> {
+                    val selector = line.substring(2).trim()
+                    if (cosmetic.size < MAX_COSMETIC && isSafeSelector(selector)) {
+                        cosmetic.add(selector)
+                    }
+                }
+            }
+        }
+        blockedDomains = blocked
+        allowedDomains = allowed
+        cosmeticSelectors = cosmetic
+        ruleCount = rules
+    }
+
+    private fun extractDomain(rule: String): String? {
+        val end = rule.indexOfFirst { it == '^' || it == '/' || it == '$' || it == ':' }
+        val domain = (if (end >= 0) rule.substring(0, end) else rule)
+            .trim()
+            .lowercase()
+            .removePrefix("*.")
+        if (domain.isEmpty() || domain.contains('*') || domain.contains(' ')) return null
+        if (!domain.contains('.')) return null
+        if (!domain.all { it.isLetterOrDigit() || it == '-' || it == '.' || it == '_' }) {
+            return null
+        }
+        return domain
+    }
+
+    private fun isSafeSelector(selector: String): Boolean {
+        if (selector.isEmpty() || selector.length > 100) return false
+        if (selector.any { it == '{' || it == '}' || it == ';' || it == '<' || it == '>' }) {
+            return false
+        }
+        if (selector.contains("+js(") || selector.contains(":has(")) return false
+        return selector.first() in ".#["
+    }
+
+    /** True when [uri] is an ad/tracker request that should be blocked. */
+    fun shouldBlock(uri: Uri, isMainFrame: Boolean): Boolean {
+        if (isMainFrame) return false
+        val host = uri.host?.lowercase() ?: return false
+        if (matchesAny(host, allowedDomains)) return false
+        return matchesAny(host, blockedDomains)
+    }
+
+    private fun matchesAny(host: String, domains: Set<String>): Boolean {
+        var candidate = host
+        while (true) {
+            if (candidate in domains) return true
+            val dot = candidate.indexOf('.')
+            if (dot < 0) return false
+            candidate = candidate.substring(dot + 1)
+            if (!candidate.contains('.')) {
+                return candidate in domains
+            }
+        }
+    }
+
+    /** JavaScript that hides generic ad slots; null when no rules loaded. */
+    fun cosmeticScript(): String? {
+        val selectors = cosmeticSelectors
+        if (selectors.isEmpty()) return null
+        val css = selectors.joinToString(",") + "{display:none!important}"
+        val escaped = css.replace("\\", "\\\\").replace("'", "\\'")
+        return """
+            (function(){
+              try{
+                var s=document.createElement('style');
+                s.textContent='$escaped';
+                (document.head||document.documentElement).appendChild(s);
+              }catch(e){}
+            })();
+        """.trimIndent()
+    }
+}

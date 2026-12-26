@@ -61,7 +61,12 @@ import app.mb.account.ui.MbTheme
 import app.mb.account.ui.SettingsScreen
 import app.mb.account.ui.SplashScreen
 
-class MbApplication : Application()
+class MbApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        app.mb.account.browser.AdBlocker.init(this)
+    }
+}
 
 private sealed interface Screen {
     data object Accounts : Screen

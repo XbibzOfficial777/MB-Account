@@ -184,10 +184,29 @@ class BrowserSession(
                 view: WebView,
                 request: WebResourceRequest,
             ): Boolean {
-                val url = request.url.toString()
                 val scheme = request.url.scheme?.lowercase() ?: return false
-                if (scheme in setOf("http", "https", "about", "data", "blob", "file")) {
+                val disableRedirect = settingsProvider().disableAutoAppRedirect
+                if (scheme in setOf("http", "https")) {
+                    // App links (t.me, wa.me, ...) open their app when
+                    // installed, like Chrome/Brave — unless disabled.
+                    if (!disableRedirect && request.isForMainFrame &&
+                        tryAppRedirect(activity, request.url, request.hasGesture())
+                    ) {
+                        return true
+                    }
                     return false
+                }
+                if (scheme in setOf("about", "data", "blob", "file")) {
+                    return false
+                }
+                // tg://, whatsapp://, intent://, tel:, mailto:, ...
+                if (disableRedirect) {
+                    Toast.makeText(
+                        activity,
+                        "Redirect ke app diblokir",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    return true
                 }
                 openExternal(activity, request.url)
                 return true
@@ -197,9 +216,8 @@ class BrowserSession(
                 view: WebView,
                 request: WebResourceRequest,
             ): WebResourceResponse? {
-                if (settingsProvider().blockTrackers &&
-                    !request.isForMainFrame &&
-                    TrackerBlocker.isTracker(request.url.host)
+                if (settingsProvider().adBlock &&
+                    AdBlocker.shouldBlock(request.url, request.isForMainFrame)
                 ) {
                     return WebResourceResponse(
                         "text/plain",
@@ -236,6 +254,11 @@ class BrowserSession(
                 store.recordHistory(account.id, url, title)
                 store.touchAccount(account.id, url, title)
                 Profiles.flushCookies(account)
+                if (settingsProvider().adBlock) {
+                    AdBlocker.cosmeticScript()?.let { script ->
+                        view.evaluateJavascript(script, null)
+                    }
+                }
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
@@ -471,6 +494,34 @@ class BrowserSession(
         }
     }
 
+    /**
+     * Open a known app link (Telegram, WhatsApp, ...) in its app when
+     * installed. Messenger deep links always redirect; full websites
+     * only on a user tap, so browsing them in-account still works.
+     */
+    private fun tryAppRedirect(context: Context, uri: Uri, hasGesture: Boolean): Boolean {
+        val host = uri.host?.lowercase() ?: return false
+        val entry = APP_LINKS.entries.firstOrNull { (domain, _) ->
+            host == domain || host.endsWith(".$domain")
+        } ?: return false
+        val (packages, requiresGesture) = entry.value
+        if (requiresGesture && !hasGesture) return false
+        for (packageName in packages) {
+            val installed = runCatching {
+                context.packageManager.getPackageInfo(packageName, 0)
+            }.isSuccess
+            if (!installed) continue
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                setPackage(packageName)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { context.startActivity(intent) }.isSuccess) {
+                return true
+            }
+        }
+        return false
+    }
+
     private fun openExternal(context: Context, uri: Uri) {
         runCatching {
             val intent = if (uri.scheme == "intent") {
@@ -499,6 +550,41 @@ class BrowserSession(
 
     companion object {
         private const val MAX_LIVE_WEBVIEWS = 4
+
+        // host -> (app packages, only redirect on user tap)
+        private val APP_LINKS: Map<String, Pair<List<String>, Boolean>> = mapOf(
+            "t.me" to (listOf("org.telegram.messenger", "org.telegram.messenger.web") to false),
+            "telegram.me" to (listOf("org.telegram.messenger") to false),
+            "telegram.dog" to (listOf("org.telegram.messenger") to false),
+            "wa.me" to (listOf("com.whatsapp", "com.whatsapp.w4b") to false),
+            "api.whatsapp.com" to (listOf("com.whatsapp", "com.whatsapp.w4b") to false),
+            "chat.whatsapp.com" to (listOf("com.whatsapp", "com.whatsapp.w4b") to false),
+            "discord.gg" to (listOf("com.discord") to false),
+            "shope.ee" to (listOf("com.shopee.id") to false),
+            "youtu.be" to (listOf("com.google.android.youtube") to true),
+            "youtube.com" to (listOf("com.google.android.youtube") to true),
+            "instagram.com" to (listOf("com.instagram.android") to true),
+            "facebook.com" to (listOf("com.facebook.katana") to true),
+            "fb.com" to (listOf("com.facebook.katana") to true),
+            "twitter.com" to (listOf("com.twitter.android") to true),
+            "x.com" to (listOf("com.twitter.android") to true),
+            "tiktok.com" to (listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill") to true),
+            "discord.com" to (listOf("com.discord") to true),
+            "open.spotify.com" to (listOf("com.spotify.music") to true),
+            "shopee.co.id" to (listOf("com.shopee.id") to true),
+            "tokopedia.com" to (listOf("com.tokopedia.tkpd") to true),
+            "gojek.com" to (listOf("com.gojek.app") to true),
+            "grab.com" to (listOf("com.grabtaxi.passenger") to true),
+            "dana.id" to (listOf("id.dana") to true),
+            "zoom.us" to (listOf("us.zoom.videomeetings") to true),
+            "meet.google.com" to (listOf("com.google.android.apps.meetings") to true),
+            "play.google.com" to (listOf("com.android.vending") to true),
+            "linkedin.com" to (listOf("com.linkedin.android") to true),
+            "reddit.com" to (listOf("com.reddit.frontpage") to true),
+            "twitch.tv" to (listOf("tv.twitch.android.app") to true),
+            "netflix.com" to (listOf("com.netflix.mediaclient") to true),
+            "github.com" to (listOf("com.github.android") to true),
+        )
         private const val DESKTOP_UA =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"

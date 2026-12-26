@@ -264,7 +264,8 @@ class Store(context: Context) {
                 .put("thirdPartyCookies", s.thirdPartyCookies)
                 .put("desktopDefault", s.desktopDefault)
                 .put("forceDarkWeb", s.forceDarkWeb)
-                .put("blockTrackers", s.blockTrackers)
+                .put("adBlock", s.adBlock)
+                .put("disableAutoAppRedirect", s.disableAutoAppRedirect)
                 .put("textZoom", s.textZoom)
                 .put("appLock", s.appLock)
                 .put("secureScreen", s.secureScreen)
@@ -341,7 +342,8 @@ class Store(context: Context) {
                 thirdPartyCookies = so.optBoolean("thirdPartyCookies", false),
                 desktopDefault = so.optBoolean("desktopDefault", false),
                 forceDarkWeb = so.optBoolean("forceDarkWeb", true),
-                blockTrackers = so.optBoolean("blockTrackers", false),
+                adBlock = so.optBoolean("adBlock", so.optBoolean("blockTrackers", true)),
+                disableAutoAppRedirect = so.optBoolean("disableAutoAppRedirect", false),
                 textZoom = so.optInt("textZoom", 100).coerceIn(50, 200),
                 appLock = so.optBoolean("appLock", false),
                 secureScreen = so.optBoolean("secureScreen", false),

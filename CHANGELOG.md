@@ -18,7 +18,13 @@ versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 - Multi-select dengan pilih semua: hapus akun, bersihkan cache, dan hapus
   data secara batch.
 - Pengaturan lengkap: tema terang/gelap/sistem, warna dinamis, mesin pencari,
-  JavaScript, cookie, blokir pelacak, ukuran teks, kunci aplikasi,
-  proteksi layar, ekspor/impor akun.
+  JavaScript, cookie, ukuran teks, kunci aplikasi, proteksi layar,
+  ekspor/impor akun.
+- Adblock bawaan aktif secara default dengan daftar filter uBlock Origin
+  (uAssets) + EasyList/EasyPrivacy terbaru, diperbarui otomatis tiap minggu
+  dan bisa diperbarui manual dari Pengaturan.
+- Redirect tautan ke aplikasi lain (Telegram, WhatsApp, Instagram, dll)
+  seperti browser biasa, dengan pengaturan
+  "Nonaktifkan Redirect ke App Secara Otomatis" untuk memblokirnya.
 - Splash screen animasi, Material 3 Expressive, transisi spring yang smooth.
 - Rilis otomatis via GitHub Actions: APK + AAB ter-signing, R8 full mode.
