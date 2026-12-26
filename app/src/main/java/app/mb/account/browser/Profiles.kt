@@ -33,15 +33,28 @@ object Profiles {
         }.getOrNull()
     }
 
-    /** Bind [webView] to the account profile. Call before the first load. */
-    fun attach(webView: WebView, account: Account) {
-        if (!supported) return
-        ignoreFailure {
+    /** True when this account really has its own isolated profile. */
+    fun isolated(account: Account): Boolean = profile(account) != null
+
+    /**
+     * Bind [webView] to the account profile. Call before the first load.
+     * Returns false when multi-profile is unsupported or binding failed:
+     * the WebView then falls back to the shared default profile, so its
+     * cookies/storage are shared with every other account. Callers must
+     * surface that instead of pretending isolation holds.
+     */
+    fun attach(webView: WebView, account: Account): Boolean {
+        if (!supported) return false
+        return runCatching {
             ProfileStore.getInstance().getOrCreateProfile(account.profileName)
             WebViewCompat.setProfile(webView, account.profileName)
-        }
+            true
+        }.getOrDefault(false)
     }
 
+    // Fallback is the SHARED default profile: only accurate (and only
+    // safe to read/flush) when isolation is unavailable. Never wipe it
+    // for a single account; see clearData.
     fun cookieManager(account: Account): CookieManager =
         profile(account)?.cookieManager ?: CookieManager.getInstance()
 
@@ -71,20 +84,32 @@ object Profiles {
             live.forEach { ignoreFailure { it.clearCache(true) } }
             return
         }
+        // Without an isolated profile a throwaway WebView would clear the
+        // shared default profile cache, i.e. every account's cache.
+        if (!isolated(account)) return
         withTempWebView(context, account) { it.clearCache(true) }
     }
 
     /**
      * Wipe one account's site data: cookies, web storage, geolocation
      * grants, cache, history and form data. The account itself stays.
+     *
+     * Returns false when the account has no isolated profile: the global
+     * cookie/storage wipe is then skipped on purpose, because
+     * [CookieManager.getInstance] / [WebStorage.getInstance] are shared by
+     * ALL accounts and wiping them would log every account out. Only the
+     * live WebViews' own cache/history/form data is cleared in that case.
      */
-    fun clearData(context: Context, account: Account, live: List<WebView>) {
-        ignoreFailure {
-            cookieManager(account).removeAllCookies(null)
-            cookieManager(account).flush()
+    fun clearData(context: Context, account: Account, live: List<WebView>): Boolean {
+        val profile = profile(account)
+        if (profile != null) {
+            ignoreFailure {
+                profile.cookieManager.removeAllCookies(null)
+                profile.cookieManager.flush()
+            }
+            ignoreFailure { profile.webStorage.deleteAllData() }
+            ignoreFailure { profile.geolocationPermissions.clearAll() }
         }
-        ignoreFailure { webStorage(account).deleteAllData() }
-        ignoreFailure { profile(account)?.geolocationPermissions?.clearAll() }
         if (live.isNotEmpty()) {
             live.forEach { webView ->
                 ignoreFailure {
@@ -94,13 +119,27 @@ object Profiles {
                     webView.clearMatches()
                 }
             }
-        } else {
+        } else if (profile != null) {
             withTempWebView(context, account) { webView ->
                 webView.clearCache(true)
                 webView.clearHistory()
                 webView.clearFormData()
             }
         }
+        return profile != null
+    }
+
+    /**
+     * Wipe the SHARED default profile. Only for an explicit
+     * "delete data of ALL accounts" action when isolation is
+     * unavailable; never call this for a single account.
+     */
+    fun clearSharedData() {
+        ignoreFailure {
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+        }
+        ignoreFailure { WebStorage.getInstance().deleteAllData() }
     }
 
     fun flushCookies(account: Account) {

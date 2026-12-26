@@ -761,6 +761,10 @@ fun SettingsScreen(
                                 SessionRegistry.peek(account.id)?.liveWebViews().orEmpty(),
                             )
                         }
+                        // No isolated profiles: per-account clearData
+                        // deliberately skips the shared store, so wipe
+                        // it once here — this action is all accounts.
+                        if (!Profiles.supported) Profiles.clearSharedData()
                         Toast.makeText(context, "Data dihapus", Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(

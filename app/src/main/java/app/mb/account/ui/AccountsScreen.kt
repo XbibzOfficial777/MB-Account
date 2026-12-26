@@ -69,6 +69,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -145,7 +146,16 @@ fun AccountsScreen(
         }
         sorted
     }
+    val visibleIds = remember(visible) { visible.map { it.id }.toSet() }
+    // Selection must never outlive the filter: accounts hidden by search
+    // or tag filter are dropped, so batch actions cannot hit accounts
+    // the user cannot see.
+    LaunchedEffect(visibleIds) {
+        val pruned = pruneSelection(selected, visibleIds)
+        if (pruned != selected) selected = pruned
+    }
     val selecting = selected.isNotEmpty()
+    val allSelected = allVisibleSelected(selected, visibleIds)
 
     BackHandler(enabled = selecting) { selected = emptySet() }
 
@@ -178,14 +188,20 @@ fun AccountsScreen(
                 notify("Cache ${accounts.size} akun dibersihkan")
             }
             BatchAction.CLEAR_DATA -> {
-                accounts.forEach { account ->
+                val wiped = accounts.count { account ->
                     Profiles.clearData(
                         context,
                         account,
                         SessionRegistry.peek(account.id)?.liveWebViews().orEmpty(),
                     )
                 }
-                notify("Data ${accounts.size} akun dihapus")
+                notify(
+                    if (wiped == accounts.size) {
+                        "Data ${accounts.size} akun dihapus"
+                    } else {
+                        "Isolasi tidak didukung: cookie bersama tidak dihapus"
+                    },
+                )
             }
         }
         selected = emptySet()
@@ -269,10 +285,10 @@ fun AccountsScreen(
                     )
                     TextButton(
                         onClick = {
-                            selected = if (selected.size == visible.size) {
-                                emptySet()
+                            selected = if (allSelected) {
+                                selected - visibleIds
                             } else {
-                                visible.map { it.id }.toSet()
+                                selected + visibleIds
                             }
                         },
                     ) {
@@ -282,7 +298,7 @@ fun AccountsScreen(
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(if (selected.size == visible.size) "Batal semua" else "Pilih semua")
+                        Text(if (allSelected) "Batal semua" else "Pilih semua")
                     }
                 } else {
                     Image(
@@ -326,6 +342,24 @@ fun AccountsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 8.dp),
             )
+
+            if (!Profiles.supported) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        "Isolasi sesi tidak didukung WebView ini. " +
+                            "Semua akun berbagi cookie & storage.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+            }
 
             if (tags.isNotEmpty()) {
                 LazyRow(
@@ -531,6 +565,12 @@ fun AccountsScreen(
                         BatchAction.DELETE -> "Sesi dan data akun ikut terhapus permanen."
                         BatchAction.CLEAR_CACHE -> "Login tetap aman."
                         BatchAction.CLEAR_DATA -> "Cookie dan storage dihapus. Akun akan logout."
+                    } + if (Profiles.supported) {
+                        ""
+                    } else {
+                        "\n\nIsolasi sesi tidak didukung WebView ini: " +
+                            "semua akun berbagi cookie & storage, jadi data " +
+                            "bersama tidak ikut terhapus per akun."
                     },
                 )
             },
@@ -567,6 +607,14 @@ fun AccountsScreen(
 
 private fun toggle(selected: Set<String>, id: String): Set<String> =
     if (id in selected) selected - id else selected + id
+
+/** Drop selected ids that are not currently visible (filter/search). */
+internal fun pruneSelection(selected: Set<String>, visibleIds: Set<String>): Set<String> =
+    selected intersect visibleIds
+
+/** True only when every visible account is selected (set, not count). */
+internal fun allVisibleSelected(selected: Set<String>, visibleIds: Set<String>): Boolean =
+    visibleIds.isNotEmpty() && selected.containsAll(visibleIds)
 
 @Composable
 private fun BatchButton(

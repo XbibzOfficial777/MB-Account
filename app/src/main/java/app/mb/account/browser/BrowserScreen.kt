@@ -60,7 +60,9 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -175,6 +177,7 @@ fun BrowserScreen(
     var showLibrary by remember { mutableStateOf<Int?>(null) } // 0 bookmark, 1 history
     var showSwitcher by remember { mutableStateOf(false) }
     var showDevTools by remember { mutableStateOf(false) }
+    var confirmClearData by remember { mutableStateOf(false) }
     var consoleVersion by remember { mutableIntStateOf(0) }
     var pullDistance by remember { mutableFloatStateOf(0f) }
     var pullStartY by remember { mutableFloatStateOf(0f) }
@@ -985,9 +988,7 @@ fun BrowserScreen(
             },
             onClearData = {
                 showMenu = false
-                Profiles.clearData(context, account, session.liveWebViews())
-                Toast.makeText(context, "Data dihapus", Toast.LENGTH_SHORT).show()
-                activeWebView()?.loadUrl(account.startUrl)
+                confirmClearData = true
             },
             onSwitchAccount = {
                 showMenu = false
@@ -1046,6 +1047,52 @@ fun BrowserScreen(
             consoleEntries = session.entry(activeTab.id)?.console?.toList().orEmpty(),
             consoleVersion = consoleVersion,
             onDismiss = { showDevTools = false },
+        )
+    }
+
+    if (confirmClearData) {
+        AlertDialog(
+            onDismissRequest = { confirmClearData = false },
+            title = { Text("Hapus data akun?") },
+            text = {
+                Text(
+                    "Cookie dan storage dihapus. Akun akan logout." +
+                        if (Profiles.supported) {
+                            ""
+                        } else {
+                            "\n\nIsolasi sesi tidak didukung WebView ini: " +
+                                "semua akun berbagi cookie & storage, jadi " +
+                                "cookie bersama tidak ikut terhapus."
+                        },
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmClearData = false
+                        val wiped = Profiles.clearData(
+                            context, account, session.liveWebViews(),
+                        )
+                        Toast.makeText(
+                            context,
+                            if (wiped) {
+                                "Data dihapus"
+                            } else {
+                                "Isolasi tidak didukung: cookie bersama tidak dihapus"
+                            },
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        activeWebView()?.loadUrl(account.startUrl)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) { Text("Hapus data") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearData = false }) { Text("Batal") }
+            },
         )
     }
 
