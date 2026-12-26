@@ -533,7 +533,20 @@ fun SettingsScreen(
                     val crashFile = java.io.File(context.filesDir, "last-crash.txt")
                     if (crashFile.exists()) {
                         ActionRow("Salin log crash terakhir") {
-                            copyText(context, crashFile.readText())
+                            val clipboard = context.getSystemService(
+                                android.content.ClipboardManager::class.java,
+                            )
+                            clipboard.setPrimaryClip(
+                                android.content.ClipData.newPlainText(
+                                    "MB Account crash",
+                                    crashFile.readText(),
+                                ),
+                            )
+                            Toast.makeText(
+                                context,
+                                "Log crash disalin",
+                                Toast.LENGTH_SHORT,
+                            ).show()
                         }
                     }
                     InfoRow(
