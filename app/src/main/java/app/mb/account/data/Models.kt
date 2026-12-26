@@ -88,6 +88,21 @@ enum class UserAgentMode(val label: String, val userAgent: String?) {
     CUSTOM("Custom", null),
 }
 
+/**
+ * A user extension (userscript): custom JavaScript and/or CSS injected
+ * into matching pages. WebView has no Chrome-extension support, so
+ * MB Account runs extensions as userscripts instead.
+ */
+data class Extension(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val name: String = "",
+    /** Host pattern: "*", "example.com", or "*.example.com". */
+    val match: String = "*",
+    val code: String = "",
+    val css: String = "",
+    val enabled: Boolean = true,
+)
+
 data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
@@ -109,6 +124,7 @@ data class Settings(
     val secureScreen: Boolean = false,
     val clearCacheOnExit: Boolean = false,
     val autoUpdate: Boolean = true,
+    val extensions: List<Extension> = emptyList(),
     val gridView: Boolean = false,
     val sortMode: SortMode = SortMode.RECENT,
 )

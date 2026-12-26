@@ -78,6 +78,7 @@ import app.mb.account.data.Store
 import app.mb.account.data.ThemeMode
 import app.mb.account.data.UserAgentMode
 import app.mb.account.data.DeveloperProfile
+import app.mb.account.data.Extension
 import app.mb.account.data.UpdateCheck
 import app.mb.account.data.UpdateInfo
 import app.mb.account.data.Updater
@@ -103,6 +104,25 @@ fun SettingsScreen(
     var developer by remember { mutableStateOf<DeveloperProfile?>(null) }
     var avatar by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var manualUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
+    var editingExtension by remember { mutableStateOf<Extension?>(null) }
+    val extensionImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch(Dispatchers.IO) {
+                val code = runCatching {
+                    context.contentResolver.openInputStream(uri)
+                        ?.bufferedReader()?.readText().orEmpty()
+                }.getOrDefault("")
+                withContext(Dispatchers.Main) {
+                    editingExtension = Extension(
+                        name = "Ekstensi",
+                        code = code,
+                    )
+                }
+            }
+        }
+    }
     var checkingUpdate by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -445,6 +465,62 @@ fun SettingsScreen(
                 },
             )
 
+            SectionLabel("Ekstensi", Modifier.padding(top = 22.dp, bottom = 6.dp))
+            if (settings.extensions.isEmpty()) {
+                Text(
+                    "Belum ada ekstensi. Tambahkan JavaScript/CSS sendiri, " +
+                        "dijalankan otomatis di halaman yang cocok.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
+            }
+            settings.extensions.forEach { ext ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { editingExtension = ext }
+                        .padding(vertical = 8.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            ext.name.ifBlank { "Ekstensi" },
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            ext.match,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = ext.enabled,
+                        onCheckedChange = { enabled ->
+                            store.updateSettings { current ->
+                                current.copy(
+                                    extensions = current.extensions.map {
+                                        if (it.id == ext.id) {
+                                            it.copy(enabled = enabled)
+                                        } else {
+                                            it
+                                        }
+                                    },
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+            ActionRow("Tambah ekstensi") {
+                editingExtension = Extension(name = "Ekstensi baru")
+            }
+            ActionRow("Impor ekstensi (.js)") {
+                extensionImportLauncher.launch(
+                    arrayOf("text/javascript", "application/javascript", "text/plain"),
+                )
+            }
+
             SectionLabel("Update", Modifier.padding(top = 22.dp, bottom = 6.dp))
             SwitchRow(
                 title = "Update otomatis",
@@ -595,6 +671,37 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    editingExtension?.let { ext ->
+        ExtensionEditorDialog(
+            extension = ext,
+            isNew = settings.extensions.none { it.id == ext.id },
+            onDismiss = { editingExtension = null },
+            onSave = { saved ->
+                store.updateSettings { current ->
+                    val exists = current.extensions.any { it.id == saved.id }
+                    current.copy(
+                        extensions = if (exists) {
+                            current.extensions.map {
+                                if (it.id == saved.id) saved else it
+                            }
+                        } else {
+                            current.extensions + saved
+                        },
+                    )
+                }
+                editingExtension = null
+            },
+            onDelete = {
+                store.updateSettings { current ->
+                    current.copy(
+                        extensions = current.extensions.filter { it.id != ext.id },
+                    )
+                }
+                editingExtension = null
+            },
+        )
     }
 
     manualUpdate?.let { info ->
@@ -916,6 +1023,103 @@ internal fun UpdateDialog(
                 onClick = onDismiss,
                 enabled = progress < 0f,
             ) { Text("Nanti") }
+        },
+    )
+}
+
+
+@Composable
+private fun ExtensionEditorDialog(
+    extension: Extension,
+    isNew: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (Extension) -> Unit,
+    onDelete: () -> Unit,
+) {
+    var name by remember(extension.id) { mutableStateOf(extension.name) }
+    var match by remember(extension.id) { mutableStateOf(extension.match) }
+    var code by remember(extension.id) { mutableStateOf(extension.code) }
+    var css by remember(extension.id) { mutableStateOf(extension.css) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (isNew) "Ekstensi baru" else "Edit ekstensi") },
+        text = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nama") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = match,
+                    onValueChange = { match = it },
+                    label = { Text("Berlaku di host (* = semua)") },
+                    placeholder = { Text("*.example.com") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it },
+                    label = { Text("JavaScript") },
+                    placeholder = { Text("document.body.style.background = '#000'") },
+                    minLines = 4,
+                    shape = RoundedCornerShape(14.dp),
+                    textStyle = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = css,
+                    onValueChange = { css = it },
+                    label = { Text("CSS") },
+                    placeholder = { Text(".iklan { display: none }") },
+                    minLines = 3,
+                    shape = RoundedCornerShape(14.dp),
+                    textStyle = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (!isNew) {
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = onDelete) {
+                        Text("Hapus ekstensi", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        extension.copy(
+                            name = name.trim(),
+                            match = match.trim().ifBlank { "*" },
+                            code = code,
+                            css = css,
+                        ),
+                    )
+                },
+                enabled = name.isNotBlank() && (code.isNotBlank() || css.isNotBlank()),
+            ) { Text("Simpan") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Batal") }
         },
     )
 }

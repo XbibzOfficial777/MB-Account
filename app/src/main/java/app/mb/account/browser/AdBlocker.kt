@@ -39,6 +39,13 @@ object AdBlocker {
         "jwplayer.com", "brightcove.com",
     )
 
+    private val AD_URL_MARKERS = listOf(
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+        "adsbygoogle", "/pagead/", "adservice.google", "/adserver/",
+        "amazon-adsystem.com", "taboola.com", "outbrain.com",
+        "criteo.com", "adnxs.com", "/adsense/", "moatads.com",
+    )
+
     private val LIST_URLS = listOf(
         "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt",
         "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt",
@@ -213,6 +220,10 @@ object AdBlocker {
     ): Boolean {
         if (isMainFrame) return false
         val host = uri.host?.lowercase() ?: return false
+        // Ad markers in the URL itself (also catches ads proxied
+        // through the site's own domain, e.g. web proxies).
+        val urlText = uri.toString().lowercase()
+        if (AD_URL_MARKERS.any { urlText.contains(it) }) return true
         val pageHost = pageUrl?.let { Uri.parse(it).host?.lowercase() }
         if (pageHost != null && registrableDomain(host) == registrableDomain(pageHost)) {
             return false

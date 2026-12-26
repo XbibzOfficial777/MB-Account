@@ -273,6 +273,22 @@ class Store(context: Context) {
                 .put("secureScreen", s.secureScreen)
                 .put("clearCacheOnExit", s.clearCacheOnExit)
                 .put("autoUpdate", s.autoUpdate)
+                .put(
+                    "extensions",
+                    org.json.JSONArray().apply {
+                        s.extensions.forEach { ext ->
+                            put(
+                                org.json.JSONObject()
+                                    .put("id", ext.id)
+                                    .put("name", ext.name)
+                                    .put("match", ext.match)
+                                    .put("code", ext.code)
+                                    .put("css", ext.css)
+                                    .put("enabled", ext.enabled),
+                            )
+                        }
+                    },
+                )
                 .put("gridView", s.gridView)
                 .put("sortMode", s.sortMode.name),
         )
@@ -354,6 +370,24 @@ class Store(context: Context) {
                 secureScreen = so.optBoolean("secureScreen", false),
                 clearCacheOnExit = so.optBoolean("clearCacheOnExit", false),
                 autoUpdate = so.optBoolean("autoUpdate", true),
+                extensions = buildList {
+                    val array = so.optJSONArray("extensions")
+                    if (array != null) {
+                        for (i in 0 until array.length()) {
+                            val o = array.optJSONObject(i) ?: continue
+                            add(
+                                Extension(
+                                    id = o.optString("id"),
+                                    name = o.optString("name"),
+                                    match = o.optString("match", "*"),
+                                    code = o.optString("code"),
+                                    css = o.optString("css"),
+                                    enabled = o.optBoolean("enabled", true),
+                                ),
+                            )
+                        }
+                    }
+                },
                 gridView = so.optBoolean("gridView", false),
                 sortMode = enumOr(so.optString("sortMode"), SortMode.RECENT),
             )

@@ -288,6 +288,10 @@ class BrowserSession(
                 if (!entry.desktop) {
                     view.evaluateJavascript(VIEWPORT_FIX_SCRIPT, null)
                 }
+                if (settingsProvider().adBlock) {
+                    view.evaluateJavascript(AD_HIDE_SCRIPT, null)
+                }
+                injectExtensions(view)
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
@@ -528,6 +532,38 @@ class BrowserSession(
         }
     }
 
+    private fun injectExtensions(view: WebView) {
+        val host = view.url?.let { android.net.Uri.parse(it).host.orEmpty() }
+            ?: return
+        settingsProvider().extensions
+            .filter { it.enabled }
+            .filter { ext ->
+                ext.match.isBlank() || ext.match == "*" ||
+                    host.contains(ext.match.trim().removePrefix("*."))
+            }
+            .forEach { ext ->
+                if (ext.css.isNotBlank()) {
+                    val escaped = ext.css
+                        .replace("\\", "\\\\")
+                        .replace("'", "\\'")
+                        .replace("\n", " ")
+                    view.evaluateJavascript(
+                        "(function(){try{var s=document.createElement('style');" +
+                            "s.textContent='$escaped';" +
+                            "(document.head||document.documentElement)" +
+                            ".appendChild(s)}catch(e){}})()",
+                        null,
+                    )
+                }
+                if (ext.code.isNotBlank()) {
+                    view.evaluateJavascript(
+                        "(function(){try{\n" + ext.code + "\n}catch(e){}})()",
+                        null,
+                    )
+                }
+            }
+    }
+
     private fun download(
         context: Context,
         url: String,
@@ -649,6 +685,21 @@ class BrowserSession(
             "netflix.com" to (listOf("com.netflix.mediaclient") to true),
             "github.com" to (listOf("com.github.android") to true),
         )
+        // Hide leftover ad slots with targeted, layout-safe selectors.
+        private const val AD_HIDE_SCRIPT = """
+            (function(){
+              try{
+                var css='ins.adsbygoogle,iframe[src*="doubleclick"],'+
+                'iframe[src*="googlesyndication"],iframe[src*="amazon-adsystem"],'+
+                '[id^="google_ads"],[id^="div-gpt-ad"],[class*="adsbygoogle"],'+
+                '[data-ad-slot],[data-ad-client]{display:none!important}';
+                var s=document.createElement('style');
+                s.textContent=css;
+                (document.head||document.documentElement).appendChild(s);
+              }catch(e){}
+            })();
+        """
+
         // Add a responsive viewport to pages that forgot one.
         private const val VIEWPORT_FIX_SCRIPT = """
             (function(){
@@ -659,6 +710,11 @@ class BrowserSession(
                   m.content='width=device-width, initial-scale=1';
                   (document.head||document.documentElement).appendChild(m);
                 }
+                var st=document.createElement('style');
+                st.textContent='html{-webkit-text-size-adjust:100%}'+
+                'img,video,iframe,table{max-width:100%!important}'+
+                'body{overflow-x:hidden}';
+                (document.head||document.documentElement).appendChild(st);
               }catch(e){}
             })();
         """

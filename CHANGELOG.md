@@ -4,6 +4,21 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.2.0] - 2026-12-26
+
+### Ditambahkan
+
+- **Ekstensi sendiri** (userscript): tambah JavaScript/CSS sendiri atau
+  impor file `.js`, atur host yang cocok, aktif/nonaktif per ekstensi.
+- Halaman otomatis menyesuaikan WebView: gambar/video/tabel tidak
+  meluber, teks tidak membesar sendiri.
+
+### Diperbaiki
+
+- Iklan yang diproksi lewat domain situs sendiri (mis. web proxy)
+  sekarang ikut terblokir, dan slot iklan sisa disembunyikan.
+- Video fullscreen YouTube tampil benar dan berputar landscape.
+
 ## [1.1.0] - 2026-12-26
 
 ### Ditambahkan
