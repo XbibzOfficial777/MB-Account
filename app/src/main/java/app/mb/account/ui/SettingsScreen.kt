@@ -444,8 +444,8 @@ fun SettingsScreen(
 @Composable
 private fun SwitchRow(
     title: String,
-    subtitle: String? = null,
     checked: Boolean,
+    subtitle: String? = null,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
