@@ -59,19 +59,15 @@ object Updater {
             }
             val assets = json.optJSONArray("assets") ?: return@runCatching null
             val abis = Build.SUPPORTED_ABIS.toList()
-            var chosen: JSONObject? = null
-            var universal: JSONObject? = null
-            for (i in 0 until assets.length()) {
-                val asset = assets.getJSONObject(i)
-                val name = asset.optString("name")
-                if (!name.endsWith(".apk")) continue
-                if (name.contains("universal")) universal = asset
-                if (abis.any { abi -> name.contains(abi) } && chosen == null) {
-                    // Prefer the first supported ABI in device order.
-                    val best = abis.firstOrNull { abi -> name.contains(abi) }
-                    if (best == abis.firstOrNull()) chosen = asset
-                    else if (chosen == null) chosen = asset
-                }
+            // Pick the APK for the device's most-preferred ABI.
+            val apkAssets = (0 until assets.length())
+                .map { assets.getJSONObject(it) }
+                .filter { it.optString("name").endsWith(".apk") }
+            val universal = apkAssets.firstOrNull {
+                it.optString("name").contains("universal")
+            }
+            val chosen = abis.firstNotNullOfOrNull { abi ->
+                apkAssets.firstOrNull { it.optString("name").contains(abi) }
             }
             val asset = chosen ?: universal ?: return@runCatching null
             UpdateInfo(

@@ -714,7 +714,7 @@ private fun DeveloperCard(
             .clickable {
                 val url = developer?.htmlUrl
                     ?: "https://github.com/XbibzOfficial777"
-                runCatching {
+                ignoreFailure {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                 }
             },
