@@ -44,6 +44,7 @@ object AdBlocker {
         "adsbygoogle", "/pagead/", "adservice.google", "/adserver/",
         "amazon-adsystem.com", "taboola.com", "outbrain.com",
         "criteo.com", "adnxs.com", "/adsense/", "moatads.com",
+        "/ads/", "/ad/banner", "adsystem", "adnxs", "smartadserver",
     )
 
     private val LIST_URLS = listOf(

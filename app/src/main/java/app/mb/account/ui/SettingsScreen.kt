@@ -111,15 +111,11 @@ fun SettingsScreen(
     ) { uri ->
         if (uri != null) {
             scope.launch(Dispatchers.IO) {
-                val code = runCatching {
-                    context.contentResolver.openInputStream(uri)
-                        ?.bufferedReader()?.readText().orEmpty()
-                }.getOrDefault("")
+                val parsed = runCatching {
+                    parseExtensionFile(context, uri)
+                }.getOrNull()
                 withContext(Dispatchers.Main) {
-                    editingExtension = Extension(
-                        name = "Ekstensi",
-                        code = code,
-                    )
+                    editingExtension = parsed ?: Extension(name = "Ekstensi")
                 }
             }
         }
@@ -515,9 +511,9 @@ fun SettingsScreen(
             ActionRow("Tambah ekstensi") {
                 editingExtension = Extension(name = "Ekstensi baru")
             }
-            ActionRow("Impor ekstensi (.js)") {
+            ActionRow("Impor ekstensi (.js / Firefox .xpi)") {
                 extensionImportLauncher.launch(
-                    arrayOf("text/javascript", "application/javascript", "text/plain"),
+                    arrayOf("*/*"),
                 )
             }
 
@@ -1121,5 +1117,78 @@ private fun ExtensionEditorDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Batal") }
         },
+    )
+}
+
+
+/**
+ * Import a userscript (.js) or a Firefox extension (.xpi, a zip with
+ * manifest.json). For .xpi we run its content_scripts (JS + CSS) as a
+ * userscript; background pages and WebExtension APIs are not available
+ * in WebView.
+ */
+private fun parseExtensionFile(
+    context: android.content.Context,
+    uri: android.net.Uri,
+): Extension? {
+    val bytes = context.contentResolver.openInputStream(uri)
+        ?.readBytes() ?: return null
+    val isZip = bytes.size > 4 &&
+        bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
+    if (!isZip) {
+        return Extension(name = "Ekstensi", code = String(bytes))
+    }
+    val files = mutableMapOf<String, ByteArray>()
+    java.util.zip.ZipInputStream(bytes.inputStream()).use { zip ->
+        var entry = zip.nextEntry
+        while (entry != null) {
+            if (!entry.isDirectory) {
+                files[entry.name] = zip.readBytes()
+            }
+            entry = zip.nextEntry
+        }
+    }
+    val manifestBytes = files["manifest.json"] ?: return null
+    val manifest = org.json.JSONObject(String(manifestBytes))
+    val name = manifest.optString("name", "Ekstensi Firefox")
+        .takeUnless { it.startsWith("__MSG_") } ?: "Ekstensi Firefox"
+    val scripts = manifest.optJSONArray("content_scripts")
+    val code = StringBuilder()
+    val css = StringBuilder()
+    var match = "*"
+    if (scripts != null) {
+        for (i in 0 until scripts.length()) {
+            val item = scripts.optJSONObject(i) ?: continue
+            val matches = item.optJSONArray("matches")
+            if (matches != null && matches.length() > 0) {
+                val pattern = matches.optString(0)
+                match = pattern
+                    .substringAfter("://", pattern)
+                    .substringBefore("/")
+                    .ifBlank { "*" }
+            }
+            val jsFiles = item.optJSONArray("js")
+            if (jsFiles != null) {
+                for (j in 0 until jsFiles.length()) {
+                    files[jsFiles.optString(j)]?.let {
+                        code.append(String(it)).append("\n")
+                    }
+                }
+            }
+            val cssFiles = item.optJSONArray("css")
+            if (cssFiles != null) {
+                for (j in 0 until cssFiles.length()) {
+                    files[cssFiles.optString(j)]?.let {
+                        css.append(String(it)).append("\n")
+                    }
+                }
+            }
+        }
+    }
+    return Extension(
+        name = name,
+        match = match,
+        code = code.toString(),
+        css = css.toString(),
     )
 }

@@ -856,26 +856,34 @@ fun BrowserScreen(
             }
         }
 
-        // Fullscreen video
+        // Fullscreen video: attach to the window decor view (the
+        // documented pattern) so the custom view truly fills the
+        // screen in landscape instead of being measured by Compose.
         fullscreenView?.let { view ->
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color.Black),
-            ) {
-                AndroidView(
-                    factory = {
-                        (view.parent as? ViewGroup)?.removeView(view)
-                        view.layoutParams = android.widget.FrameLayout.LayoutParams(
-                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        )
-                        view.setBackgroundColor(android.graphics.Color.BLACK)
-                        view.keepScreenOn = true
-                        view
-                    },
-                    modifier = Modifier.fillMaxSize(),
+            DisposableEffect(view) {
+                val decor = activity.window.decorView as ViewGroup
+                (view.parent as? ViewGroup)?.removeView(view)
+                view.layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 )
+                view.setBackgroundColor(android.graphics.Color.BLACK)
+                view.keepScreenOn = true
+                decor.addView(view)
+                val controller = androidx.core.view.WindowCompat
+                    .getInsetsController(activity.window, decor)
+                controller.hide(
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars(),
+                )
+                controller.systemBarsBehavior =
+                    androidx.core.view.WindowInsetsControllerCompat
+                        .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                onDispose {
+                    decor.removeView(view)
+                    controller.show(
+                        androidx.core.view.WindowInsetsCompat.Type.systemBars(),
+                    )
+                }
             }
         }
     }

@@ -4,6 +4,19 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.4.0] - 2026-12-26
+
+### Ditambahkan
+
+- **Ekstensi Firefox (.xpi)**: impor file `.xpi`, content script JS/CSS
+  dijalankan sebagai userscript di host yang cocok.
+
+### Diperbaiki
+
+- Video fullscreen landscape: custom view dipasang ke decor window
+  (pola resmi WebView) + immersive mode, tidak lagi ikon play raksasa.
+- Adblock: pola URL iklan tambahan.
+
 ## [1.3.0] - 2026-12-26
 
 ### Diperbaiki
