@@ -1,0 +1,17 @@
+name: Feature request
+description: Usulkan fitur baru
+title: "[Fitur] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Fitur yang diinginkan
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Kenapa fitur ini berguna?
+    validations:
+      required: true

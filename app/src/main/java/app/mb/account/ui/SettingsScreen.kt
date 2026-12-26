@@ -1,0 +1,530 @@
+package app.mb.account.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.mb.account.BuildConfig
+import app.mb.account.R
+import app.mb.account.browser.Profiles
+import app.mb.account.browser.SessionRegistry
+import app.mb.account.data.AppState
+import app.mb.account.data.SearchEngine
+import app.mb.account.data.Store
+import app.mb.account.data.ThemeMode
+import app.mb.account.data.UrlResolver
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+fun SettingsScreen(
+    state: AppState,
+    store: Store,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val activity = context as Activity
+    val settings = state.settings
+
+    var confirmClearData by remember { mutableStateOf(false) }
+    var homepageText by remember(settings.homepage) { mutableStateOf(settings.homepage) }
+    var storageText by remember { mutableStateOf("…") }
+    var zoom by remember(settings.textZoom) {
+        mutableFloatStateOf(settings.textZoom.toFloat())
+    }
+
+    LaunchedEffect(state.accounts.size) {
+        storageText = withContext(Dispatchers.IO) {
+            val bytes = dirSize(context.cacheDir) + dirSize(context.filesDir)
+            formatBytes(bytes)
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    output.write(store.exportJson().toByteArray())
+                }
+                Toast.makeText(context, "Diekspor", Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                Toast.makeText(context, "Ekspor gagal", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val raw = context.contentResolver.openInputStream(uri)
+                    ?.bufferedReader()?.readText().orEmpty()
+                val count = store.importJson(raw)
+                Toast.makeText(
+                    context,
+                    if (count > 0) "$count akun diimpor" else "File tidak valid",
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }.onFailure {
+                Toast.makeText(context, "Impor gagal", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 4.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                }
+                Text("Pengaturan", style = MaterialTheme.typography.titleLarge)
+            }
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 40.dp),
+        ) {
+            SectionLabel("Tampilan", Modifier.padding(top = 14.dp, bottom = 10.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                ThemeMode.entries.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = settings.themeMode == mode,
+                        onClick = { store.updateSettings { it.copy(themeMode = mode) } },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = index,
+                            count = ThemeMode.entries.size,
+                        ),
+                    ) {
+                        Text(
+                            when (mode) {
+                                ThemeMode.SYSTEM -> "Sistem"
+                                ThemeMode.LIGHT -> "Terang"
+                                ThemeMode.DARK -> "Gelap"
+                            },
+                        )
+                    }
+                }
+            }
+            SwitchRow(
+                title = "Warna dinamis",
+                checked = settings.dynamicColor,
+                onCheckedChange = { value ->
+                    store.updateSettings { it.copy(dynamicColor = value) }
+                },
+            )
+
+            SectionLabel("Pencarian", Modifier.padding(top = 22.dp, bottom = 6.dp))
+            SearchEngine.entries.forEach { engine ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            store.updateSettings { it.copy(searchEngine = engine) }
+                        }
+                        .padding(vertical = 6.dp),
+                ) {
+                    RadioButton(
+                        selected = settings.searchEngine == engine,
+                        onClick = {
+                            store.updateSettings { it.copy(searchEngine = engine) }
+                        },
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(engine.label, style = MaterialTheme.typography.bodyLarge)
+                    if (settings.searchEngine == engine) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = homepageText,
+                onValueChange = { homepageText = it },
+                label = { Text("Halaman awal tab baru") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                trailingIcon = {
+                    if (homepageText != settings.homepage) {
+                        TextButton(
+                            onClick = {
+                                val home = UrlResolver.normalizeHome(homepageText)
+                                homepageText = home
+                                store.updateSettings { it.copy(homepage = home) }
+                            },
+                        ) { Text("Simpan") }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            SectionLabel("Browser", Modifier.padding(top = 22.dp, bottom = 6.dp))
+            SwitchRow("JavaScript", settings.javaScript) { value ->
+                store.updateSettings { it.copy(javaScript = value) }
+            }
+            SwitchRow("Cookie", settings.cookies) { value ->
+                store.updateSettings { it.copy(cookies = value) }
+            }
+            SwitchRow("Cookie pihak ketiga", settings.thirdPartyCookies) { value ->
+                store.updateSettings { it.copy(thirdPartyCookies = value) }
+            }
+            SwitchRow("Mode desktop", settings.desktopDefault) { value ->
+                store.updateSettings { it.copy(desktopDefault = value) }
+            }
+            SwitchRow("Gelapkan situs", settings.forceDarkWeb) { value ->
+                store.updateSettings { it.copy(forceDarkWeb = value) }
+            }
+            SwitchRow("Blokir pelacak", settings.blockTrackers) { value ->
+                store.updateSettings { it.copy(blockTrackers = value) }
+            }
+            Column(Modifier.padding(vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Ukuran teks",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "${zoom.toInt()}%",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Slider(
+                    value = zoom,
+                    onValueChange = { zoom = it },
+                    onValueChangeFinished = {
+                        store.updateSettings { it.copy(textZoom = zoom.toInt()) }
+                    },
+                    valueRange = 50f..200f,
+                    steps = 14,
+                )
+            }
+
+            SectionLabel("Keamanan", Modifier.padding(top = 22.dp, bottom = 6.dp))
+            SwitchRow(
+                title = "Kunci aplikasi",
+                subtitle = "Sidik jari / PIN saat dibuka",
+                checked = settings.appLock,
+                onCheckedChange = { value ->
+                    if (value && !AppLock.canLock(context)) {
+                        Toast.makeText(
+                            context,
+                            "Aktifkan kunci layar dulu",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    } else if (!value && settings.appLock) {
+                        AppLock.authenticate(activity) { ok ->
+                            if (ok) store.updateSettings { it.copy(appLock = false) }
+                        }
+                    } else {
+                        store.updateSettings { it.copy(appLock = value) }
+                    }
+                },
+            )
+            SwitchRow(
+                title = "Proteksi layar",
+                subtitle = "Blokir screenshot & rekaman",
+                checked = settings.secureScreen,
+                onCheckedChange = { value ->
+                    store.updateSettings { it.copy(secureScreen = value) }
+                },
+            )
+            SwitchRow(
+                title = "Hapus cache saat keluar",
+                checked = settings.clearCacheOnExit,
+                onCheckedChange = { value ->
+                    store.updateSettings { it.copy(clearCacheOnExit = value) }
+                },
+            )
+
+            SectionLabel("Data", Modifier.padding(top = 22.dp, bottom = 6.dp))
+            InfoRow("Penyimpanan app", storageText)
+            InfoRow("Akun", state.accounts.size.toString())
+            ActionRow("Bersihkan cache semua akun") {
+                state.accounts.forEach { account ->
+                    Profiles.clearCache(
+                        context,
+                        account,
+                        SessionRegistry.peek(account.id)?.liveWebViews().orEmpty(),
+                    )
+                }
+                Toast.makeText(context, "Cache dibersihkan", Toast.LENGTH_SHORT).show()
+            }
+            ActionRow(
+                "Hapus data semua akun",
+                color = MaterialTheme.colorScheme.error,
+            ) {
+                confirmClearData = true
+            }
+            ActionRow("Ekspor akun") {
+                exportLauncher.launch("mb-account.json")
+            }
+            ActionRow("Impor akun") {
+                importLauncher.launch(arrayOf("application/json", "text/plain"))
+            }
+
+            SectionLabel("Tentang", Modifier.padding(top = 22.dp, bottom = 12.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(RoundedCornerShape(16.dp)),
+                        )
+                        Spacer(Modifier.width(14.dp))
+                        Column {
+                            Text(
+                                "MB Account",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            Text(
+                                "Versi ${BuildConfig.VERSION_NAME}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    InfoRow("Developer", "Xbibz Official Technology ID")
+                    InfoRow("Package", "app.mb.account")
+                    InfoRow(
+                        "Isolasi sesi",
+                        if (Profiles.supported) "Aktif" else "WebView lama",
+                    )
+                    InfoRow("WebView", Profiles.webViewVersion(context))
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse(
+                                                "https://github.com/XbibzOfficial777/MB-Account",
+                                            ),
+                                        ),
+                                    )
+                                }
+                            }
+                            .padding(vertical = 8.dp),
+                    ) {
+                        Text(
+                            "GitHub",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (confirmClearData) {
+        AlertDialog(
+            onDismissRequest = { confirmClearData = false },
+            title = { Text("Hapus data semua akun?") },
+            text = { Text("Semua akun akan logout. Daftar akun tetap ada.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmClearData = false
+                        state.accounts.forEach { account ->
+                            Profiles.clearData(
+                                context,
+                                account,
+                                SessionRegistry.peek(account.id)?.liveWebViews().orEmpty(),
+                            )
+                        }
+                        Toast.makeText(context, "Data dihapus", Toast.LENGTH_SHORT).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) { Text("Hapus data") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearData = false }) { Text("Batal") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    title: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 10.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 7.dp),
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun ActionRow(
+    label: String,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit,
+) {
+    Column {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = color,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(vertical = 13.dp),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+private fun dirSize(file: File?): Long {
+    if (file == null || !file.exists()) return 0L
+    if (file.isFile) return file.length()
+    return file.listFiles()?.sumOf { dirSize(it) } ?: 0L
+}
+
+private fun formatBytes(bytes: Long): String {
+    val kb = 1024.0
+    val mb = kb * 1024
+    val gb = mb * 1024
+    return when {
+        bytes >= gb -> "%.2f GB".format(bytes / gb)
+        bytes >= mb -> "%.1f MB".format(bytes / mb)
+        bytes >= kb -> "%.0f KB".format(bytes / kb)
+        else -> "$bytes B"
+    }
+}
