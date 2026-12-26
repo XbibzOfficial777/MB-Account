@@ -105,6 +105,7 @@ fun SettingsScreen(
     var avatar by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var manualUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
     var editingExtension by remember { mutableStateOf<Extension?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val extensionImportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -137,7 +138,6 @@ fun SettingsScreen(
             }
         }
     }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var homepageText by remember(settings.homepage) { mutableStateOf(settings.homepage) }
     var storageText by remember { mutableStateOf("…") }
     var zoom by remember(settings.textZoom) {
