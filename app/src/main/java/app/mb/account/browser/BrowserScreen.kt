@@ -682,7 +682,6 @@ fun BrowserScreen(
                         }
                     }
                 }
-            }
 
                 if (pullDistance > 0f || ui.loading) {
                     Surface(
