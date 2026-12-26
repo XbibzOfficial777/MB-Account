@@ -272,6 +272,7 @@ class Store(context: Context) {
                 .put("appLock", s.appLock)
                 .put("secureScreen", s.secureScreen)
                 .put("clearCacheOnExit", s.clearCacheOnExit)
+                .put("autoUpdate", s.autoUpdate)
                 .put("gridView", s.gridView)
                 .put("sortMode", s.sortMode.name),
         )
@@ -352,6 +353,7 @@ class Store(context: Context) {
                 appLock = so.optBoolean("appLock", false),
                 secureScreen = so.optBoolean("secureScreen", false),
                 clearCacheOnExit = so.optBoolean("clearCacheOnExit", false),
+                autoUpdate = so.optBoolean("autoUpdate", true),
                 gridView = so.optBoolean("gridView", false),
                 sortMode = enumOr(so.optString("sortMode"), SortMode.RECENT),
             )

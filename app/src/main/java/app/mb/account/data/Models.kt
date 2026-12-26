@@ -108,6 +108,7 @@ data class Settings(
     val appLock: Boolean = false,
     val secureScreen: Boolean = false,
     val clearCacheOnExit: Boolean = false,
+    val autoUpdate: Boolean = true,
     val gridView: Boolean = false,
     val sortMode: SortMode = SortMode.RECENT,
 )

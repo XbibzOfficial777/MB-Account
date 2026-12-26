@@ -58,7 +58,10 @@ import app.mb.account.data.UrlResolver
 import app.mb.account.ui.AccountsScreen
 import app.mb.account.ui.AppLock
 import app.mb.account.ui.MbTheme
+import app.mb.account.data.UpdateInfo
+import app.mb.account.data.Updater
 import app.mb.account.ui.SettingsScreen
+import app.mb.account.ui.UpdateDialog
 import app.mb.account.ui.SplashScreen
 
 class MbApplication : Application() {
@@ -139,6 +142,20 @@ private fun MbApp(store: Store, intent: Intent?) {
     var unlocked by remember { mutableStateOf(false) }
     var screen by remember { mutableStateOf<Screen>(Screen.Accounts) }
     var pendingUrl by remember { mutableStateOf<String?>(null) }
+    var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+    var dismissedUpdate by remember { mutableStateOf<String?>(null) }
+
+    // Realtime auto-update sync: check on launch, then every 15 minutes
+    // while the app stays open. The prompt appears in-app, no refresh.
+    LaunchedEffect(settings.autoUpdate, state.loaded) {
+        if (!state.loaded || !settings.autoUpdate) return@LaunchedEffect
+        while (true) {
+            Updater.checkForUpdate()?.let { info ->
+                if (info.version != dismissedUpdate) updateInfo = info
+            }
+            kotlinx.coroutines.delay(15 * 60 * 1000L)
+        }
+    }
 
     // External link / web search intent: ask which account opens it.
     LaunchedEffect(intent, state.loaded) {
@@ -241,6 +258,16 @@ private fun MbApp(store: Store, intent: Intent?) {
                                 onBack = { screen = current.returnTo },
                             )
                         }
+                    }
+
+                    updateInfo?.let { info ->
+                        UpdateDialog(
+                            info = info,
+                            onDismiss = {
+                                dismissedUpdate = info.version
+                                updateInfo = null
+                            },
+                        )
                     }
 
                     pendingUrl?.let { url ->

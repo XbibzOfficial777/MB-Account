@@ -4,6 +4,20 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.6] - 2026-12-26
+
+### Ditambahkan
+
+- Update otomatis realtime di dalam app: cek rilis GitHub terbaru saat
+  app dibuka dan tiap 15 menit, unduh APK sesuai ABI dengan progress,
+  lalu pasang — tanpa keluar app. Bisa dimatikan di Pengaturan.
+- Profil developer di Tentang, diambil langsung dari GitHub
+  (avatar, bio, repo, followers).
+- DevTools bawaan: Console, Cookies otomatis dari profil akun
+  (termasuk HttpOnly, parsing proper, salin JSON, set/hapus cookie), Info.
+- WebView modern: viewport responsif, pull-to-refresh, User Agent
+  5 preset + custom, toggle Adblock di menu browser.
+
 ## [1.0.5] - 2026-12-26
 
 ### Ditambahkan

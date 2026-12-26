@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,7 +56,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +76,9 @@ import app.mb.account.data.SearchEngine
 import app.mb.account.data.Store
 import app.mb.account.data.ThemeMode
 import app.mb.account.data.UserAgentMode
+import app.mb.account.data.DeveloperProfile
+import app.mb.account.data.UpdateInfo
+import app.mb.account.data.Updater
 import app.mb.account.data.UrlResolver
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +98,23 @@ fun SettingsScreen(
     BackHandler { onBack() }
 
     var confirmClearData by remember { mutableStateOf(false) }
+    var developer by remember { mutableStateOf<DeveloperProfile?>(null) }
+    var avatar by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var manualUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        developer = Updater.fetchDeveloper()
+        developer?.avatarUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            avatar = withContext(Dispatchers.IO) {
+                runCatching {
+                    java.net.URL(url).openStream().use {
+                        android.graphics.BitmapFactory.decodeStream(it)
+                    }
+                }.getOrNull()
+            }
+        }
+    }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var homepageText by remember(settings.homepage) { mutableStateOf(settings.homepage) }
     var storageText by remember { mutableStateOf("…") }
@@ -417,6 +443,34 @@ fun SettingsScreen(
                 },
             )
 
+            SectionLabel("Update", Modifier.padding(top = 22.dp, bottom = 6.dp))
+            SwitchRow(
+                title = "Update otomatis",
+                subtitle = "Cek rilis terbaru secara realtime di dalam app",
+                checked = settings.autoUpdate,
+                onCheckedChange = { value ->
+                    store.updateSettings { it.copy(autoUpdate = value) }
+                },
+            )
+            ActionRow(if (checkingUpdate) "Mengecek update…" else "Cek update sekarang") {
+                if (!checkingUpdate) {
+                    checkingUpdate = true
+                    scope.launch {
+                        val info = Updater.checkForUpdate()
+                        checkingUpdate = false
+                        if (info == null) {
+                            Toast.makeText(
+                                context,
+                                "Sudah versi terbaru (${BuildConfig.VERSION_NAME})",
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        } else {
+                            manualUpdate = info
+                        }
+                    }
+                }
+            }
+
             SectionLabel("Data", Modifier.padding(top = 22.dp, bottom = 6.dp))
             InfoRow("Penyimpanan app", storageText)
             InfoRow("Akun", state.accounts.size.toString())
@@ -472,6 +526,8 @@ fun SettingsScreen(
                         }
                     }
                     Spacer(Modifier.height(16.dp))
+                    DeveloperCard(developer = developer, avatar = avatar)
+                    Spacer(Modifier.height(10.dp))
                     InfoRow("Developer", "Xbibz Official Technology ID")
                     InfoRow("Package", "app.mb.account")
                     InfoRow(
@@ -515,6 +571,13 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    manualUpdate?.let { info ->
+        UpdateDialog(
+            info = info,
+            onDismiss = { manualUpdate = null },
+        )
     }
 
     if (confirmClearData) {
@@ -634,4 +697,190 @@ private fun formatBytes(bytes: Long): String {
         bytes >= kb -> "%.0f KB".format(bytes / kb)
         else -> "$bytes B"
     }
+}
+
+
+@Composable
+private fun DeveloperCard(
+    developer: DeveloperProfile?,
+    avatar: android.graphics.Bitmap?,
+) {
+    val context = LocalContext.current
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                val url = developer?.htmlUrl
+                    ?: "https://github.com/XbibzOfficial777"
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
+            },
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (avatar != null) {
+                    Image(
+                        bitmap = avatar.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape),
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "X",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        developer?.name?.ifBlank { null }
+                            ?: "Xbibz Official Developer",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        "@" + (developer?.login ?: "XbibzOfficial777"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = "GitHub",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            developer?.bio?.takeIf { it.isNotBlank() }?.let { bio ->
+                Spacer(Modifier.height(10.dp))
+                Text(bio, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (developer != null) {
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    ProfileStat(developer.publicRepos.toString(), "Repo")
+                    ProfileStat(developer.followers.toString(), "Followers")
+                    ProfileStat(developer.following.toString(), "Following")
+                }
+                val meta = listOf(developer.location, developer.blog)
+                    .filter { it.isNotBlank() }
+                if (meta.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        meta.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileStat(value: String, label: String) {
+    Column {
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** In-app update prompt: download with progress, then system installer. */
+@Composable
+internal fun UpdateDialog(
+    info: UpdateInfo,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var progress by remember { mutableFloatStateOf(-1f) }
+    var failed by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = { if (progress < 0f) onDismiss() },
+        title = { Text("Update v${info.version}") },
+        text = {
+            Column {
+                Text(
+                    "Versi baru tersedia. Unduh dan pasang langsung dari sini.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (progress >= 0f) {
+                    Spacer(Modifier.height(16.dp))
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { progress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "${(progress * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (failed) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Unduhan gagal. Coba lagi.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    failed = false
+                    progress = 0f
+                    scope.launch {
+                        val file = Updater.download(context, info) { value ->
+                            progress = value
+                        }
+                        if (file == null) {
+                            failed = true
+                            progress = -1f
+                        } else {
+                            progress = 1f
+                            runCatching { Updater.install(context, file) }
+                                .onFailure { failed = true }
+                            onDismiss()
+                        }
+                    }
+                },
+                enabled = progress < 0f,
+            ) { Text("Update sekarang") }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = progress < 0f,
+            ) { Text("Nanti") }
+        },
+    )
 }

@@ -487,7 +487,7 @@ class BrowserSession(
         web.useWideViewPort = true
         web.loadWithOverviewMode = true
         web.layoutAlgorithm = WebSettings.LayoutAlgorithm.TEXT_AUTOSIZING
-        web.setInitialScale(0)
+        webView.setInitialScale(0)
         web.defaultFontSize = 16
         web.minimumFontSize = 8
         web.setGeolocationEnabled(true)
@@ -520,9 +520,9 @@ class BrowserSession(
             )
         ) {
             ignoreFailure {
-                WebSettingsCompat.setRequestedWithHeaderMode(
+                WebSettingsCompat.setRequestedWithHeaderAllowList(
                     web,
-                    WebSettingsCompat.REQUESTED_WITH_HEADER_NO_HEADER,
+                    emptySet(),
                 )
             }
         }
