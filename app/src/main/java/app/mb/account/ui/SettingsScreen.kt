@@ -295,11 +295,14 @@ fun SettingsScreen(
                 val sliderState = rememberSliderState(
                     value = zoom,
                     steps = 14,
-                    valueRange = 50f..200f,
+                    trackRange = 50f..200f,
                 )
                 Slider(
                     state = sliderState,
-                    onValueChange = { zoom = it },
+                    onValueChange = {
+                        sliderState.value = it
+                        zoom = it
+                    },
                     onValueChangeFinished = {
                         store.updateSettings { it.copy(textZoom = zoom.toInt()) }
                     },
