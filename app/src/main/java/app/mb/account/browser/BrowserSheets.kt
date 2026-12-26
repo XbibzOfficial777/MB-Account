@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -247,6 +248,7 @@ internal fun BrowserMenuSheet(
     onClearData: () -> Unit,
     onSwitchAccount: () -> Unit,
     onSettings: () -> Unit,
+    onDevTools: () -> Unit,
     onCloseAccount: () -> Unit,
 ) {
     SheetContainer(title = account.name, onDismiss = onDismiss) {
@@ -312,6 +314,7 @@ internal fun BrowserMenuSheet(
             MenuRow(Icons.Filled.CleaningServices, "Bersihkan cache", onClick = onClearCache)
             MenuRow(Icons.Filled.RestartAlt, "Hapus data akun", onClick = onClearData)
             MenuRow(Icons.Filled.People, "Ganti akun", onClick = onSwitchAccount)
+            MenuRow(Icons.Filled.Code, "DevTools", onClick = onDevTools)
             MenuRow(Icons.Filled.Settings, "Pengaturan", onClick = onSettings)
             MenuRow(
                 Icons.Filled.Close,

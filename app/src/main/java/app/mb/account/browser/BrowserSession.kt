@@ -36,6 +36,14 @@ import app.mb.account.data.TabItem
 import app.mb.account.data.UrlResolver
 import java.io.ByteArrayInputStream
 
+data class ConsoleEntry(
+    val level: String,
+    val message: String,
+    val source: String,
+    val line: Int,
+    val time: Long = System.currentTimeMillis(),
+)
+
 data class TabUiState(
     val url: String = "",
     val title: String = "",
@@ -85,6 +93,7 @@ class BrowserSession(
         var desktop: Boolean,
         var favicon: Bitmap? = null,
         var lastUsed: Long = System.currentTimeMillis(),
+        val console: MutableList<ConsoleEntry> = mutableListOf(),
     )
 
     private val entries = LinkedHashMap<String, Entry>()
@@ -95,6 +104,7 @@ class BrowserSession(
     var onCloseTab: ((tabId: String) -> Unit)? = null
     var onFullscreen: ((View?, WebChromeClient.CustomViewCallback?) -> Unit)? = null
     var onTabMeta: ((TabItem) -> Unit)? = null
+    var onConsole: ((tabId: String) -> Unit)? = null
 
     fun entry(tabId: String): Entry? = entries[tabId]
 
@@ -304,6 +314,22 @@ class BrowserSession(
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(
+                consoleMessage: android.webkit.ConsoleMessage,
+            ): Boolean {
+                entry.console.add(
+                    ConsoleEntry(
+                        level = consoleMessage.messageLevel().name,
+                        message = consoleMessage.message(),
+                        source = consoleMessage.sourceId().orEmpty(),
+                        line = consoleMessage.lineNumber(),
+                    ),
+                )
+                while (entry.console.size > 300) entry.console.removeAt(0)
+                onConsole?.invoke(entry.tabId)
+                return true
+            }
+
             override fun onProgressChanged(view: WebView, newProgress: Int) {
                 entry.state = entry.state.copy(
                     progress = newProgress,

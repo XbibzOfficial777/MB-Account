@@ -161,6 +161,8 @@ fun BrowserScreen(
     var showMenu by remember { mutableStateOf(false) }
     var showLibrary by remember { mutableStateOf<Int?>(null) } // 0 bookmark, 1 history
     var showSwitcher by remember { mutableStateOf(false) }
+    var showDevTools by remember { mutableStateOf(false) }
+    var consoleVersion by remember { mutableIntStateOf(0) }
     var dialogRequest by remember { mutableStateOf<WebRequest?>(null) }
     var fullscreenView by remember { mutableStateOf<View?>(null) }
     var fullscreenCallback by remember {
@@ -258,6 +260,7 @@ fun BrowserScreen(
             persistTabs()
         }
         session.onCloseTab = { tabId -> closeTab(tabId) }
+        session.onConsole = { consoleVersion++ }
         session.onFullscreen = { view, callback ->
             fullscreenView = view
             fullscreenCallback = callback
@@ -304,6 +307,7 @@ fun BrowserScreen(
             session.onTabMeta = null
             session.onPopupTab = null
             session.onCloseTab = null
+            session.onConsole = null
             session.onFullscreen = null
             session.onRequest = null
             persistTabs()
@@ -899,6 +903,10 @@ fun BrowserScreen(
                 showMenu = false
                 onOpenSettings()
             },
+            onDevTools = {
+                showMenu = false
+                showDevTools = true
+            },
             onCloseAccount = {
                 showMenu = false
                 exitBrowser(account, store, session, onExit)
@@ -933,6 +941,17 @@ fun BrowserScreen(
                 showSwitcher = false
                 if (picked.id != account.id) onSwitchAccount(picked)
             },
+        )
+    }
+
+    if (showDevTools) {
+        DevToolsSheet(
+            account = account,
+            webView = activeWebView(),
+            ui = ui,
+            consoleEntries = session.entry(activeTab.id)?.console?.toList().orEmpty(),
+            consoleVersion = consoleVersion,
+            onDismiss = { showDevTools = false },
         )
     }
 

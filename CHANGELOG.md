@@ -4,6 +4,15 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.5] - 2026-12-26
+
+### Ditambahkan
+
+- DevTools bawaan di menu browser: Console (log + eksekusi JavaScript),
+  Cookies (diambil otomatis dari profil akun termasuk HttpOnly, parsing
+  proper, salin header/JSON, set & hapus cookie), dan Info
+  (URL, User Agent, storage, DOM).
+
 ## [1.0.4] - 2026-12-26
 
 ### Ditambahkan
