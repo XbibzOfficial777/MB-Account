@@ -58,6 +58,7 @@ import app.mb.account.data.UrlResolver
 import app.mb.account.ui.AccountsScreen
 import app.mb.account.ui.AppLock
 import app.mb.account.ui.MbTheme
+import app.mb.account.data.UpdateCheck
 import app.mb.account.data.UpdateInfo
 import app.mb.account.data.ignoreFailure
 import app.mb.account.data.Updater
@@ -157,15 +158,19 @@ private fun MbApp(store: Store, intent: Intent?) {
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var dismissedUpdate by remember { mutableStateOf<String?>(null) }
 
-    // Realtime auto-update sync: check on launch, then every 15 minutes
+    // Realtime auto-update sync: check on launch, then every minute
     // while the app stays open. The prompt appears in-app, no refresh.
     LaunchedEffect(settings.autoUpdate, state.loaded) {
         if (!state.loaded || !settings.autoUpdate) return@LaunchedEffect
         while (true) {
-            Updater.checkForUpdate()?.let { info ->
-                if (info.version != dismissedUpdate) updateInfo = info
+            val result = Updater.checkForUpdate()
+            if (result is UpdateCheck.Available &&
+                result.info.version != dismissedUpdate
+            ) {
+                updateInfo = result.info
             }
-            kotlinx.coroutines.delay(15 * 60 * 1000L)
+            // Aggressive realtime sync while the app is open.
+            kotlinx.coroutines.delay(60 * 1000L)
         }
     }
 

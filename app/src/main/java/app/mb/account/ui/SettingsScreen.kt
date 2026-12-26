@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
@@ -77,6 +78,7 @@ import app.mb.account.data.Store
 import app.mb.account.data.ThemeMode
 import app.mb.account.data.UserAgentMode
 import app.mb.account.data.DeveloperProfile
+import app.mb.account.data.UpdateCheck
 import app.mb.account.data.UpdateInfo
 import app.mb.account.data.Updater
 import app.mb.account.data.UrlResolver
@@ -456,17 +458,20 @@ fun SettingsScreen(
                 if (!checkingUpdate) {
                     checkingUpdate = true
                     scope.launch {
-                        val info = Updater.checkForUpdate()
-                        checkingUpdate = false
-                        if (info == null) {
-                            Toast.makeText(
+                        when (val result = Updater.checkForUpdate()) {
+                            is UpdateCheck.Available -> manualUpdate = result.info
+                            UpdateCheck.UpToDate -> Toast.makeText(
                                 context,
                                 "Sudah versi terbaru (${BuildConfig.VERSION_NAME})",
                                 Toast.LENGTH_SHORT,
                             ).show()
-                        } else {
-                            manualUpdate = info
+                            is UpdateCheck.Failed -> Toast.makeText(
+                                context,
+                                "Gagal cek update: ${result.reason}",
+                                Toast.LENGTH_LONG,
+                            ).show()
                         }
+                        checkingUpdate = false
                     }
                 }
             }
@@ -849,6 +854,17 @@ internal fun UpdateDialog(
                     "Versi baru tersedia. Unduh dan pasang langsung dari sini.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (info.notes.isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 300.dp)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        MarkdownText(info.notes)
+                    }
+                }
                 if (progress >= 0f) {
                     Spacer(Modifier.height(16.dp))
                     androidx.compose.material3.LinearProgressIndicator(

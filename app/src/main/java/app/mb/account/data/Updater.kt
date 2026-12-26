@@ -44,32 +44,52 @@ data class DeveloperProfile(
  * installer. No need to leave the app or refresh anything manually;
  * Android still asks the user to confirm the actual install.
  */
+sealed interface UpdateCheck {
+    data class Available(val info: UpdateInfo) : UpdateCheck
+    data object UpToDate : UpdateCheck
+    data class Failed(val reason: String) : UpdateCheck
+}
+
 object Updater {
 
     private const val REPO = "XbibzOfficial777/MB-Account"
     private const val API = "https://api.github.com"
 
-    suspend fun checkForUpdate(): UpdateInfo? = withContext(Dispatchers.IO) {
-        runCatching {
-            val json = JSONObject(get("$API/repos/$REPO/releases/latest"))
-            val tag = json.optString("tag_name")
-            val version = tag.removePrefix("v")
-            if (version.isBlank() || !isNewer(version, BuildConfig.VERSION_NAME)) {
-                return@runCatching null
-            }
-            val assets = json.optJSONArray("assets") ?: return@runCatching null
-            val abis = Build.SUPPORTED_ABIS.toList()
-            // Pick the APK for the device's most-preferred ABI.
-            val apkAssets = (0 until assets.length())
-                .map { assets.getJSONObject(it) }
-                .filter { it.optString("name").endsWith(".apk") }
-            val universal = apkAssets.firstOrNull {
-                it.optString("name").contains("universal")
-            }
-            val chosen = abis.firstNotNullOfOrNull { abi ->
-                apkAssets.firstOrNull { it.optString("name").contains(abi) }
-            }
-            val asset = chosen ?: universal ?: return@runCatching null
+    suspend fun checkForUpdate(): UpdateCheck = withContext(Dispatchers.IO) {
+        // Primary: GitHub API (rich metadata + changelog).
+        val apiResult = runCatching { checkViaApi() }
+        apiResult.getOrNull()?.let { return@withContext it }
+        // Fallback: releases/latest redirect (no API rate limit).
+        val fallback = runCatching { checkViaRedirect() }
+        fallback.getOrNull()?.let { return@withContext it }
+        UpdateCheck.Failed(
+            apiResult.exceptionOrNull()?.message
+                ?: fallback.exceptionOrNull()?.message
+                ?: "Tidak bisa menghubungi GitHub",
+        )
+    }
+
+    private fun checkViaApi(): UpdateCheck {
+        val json = JSONObject(get("$API/repos/$REPO/releases/latest"))
+        val tag = json.optString("tag_name")
+        val version = tag.removePrefix("v")
+        if (version.isBlank()) throw IllegalStateException("Respons GitHub kosong")
+        if (!isNewer(version, BuildConfig.VERSION_NAME)) return UpdateCheck.UpToDate
+        val assets = json.optJSONArray("assets")
+            ?: throw IllegalStateException("Rilis tanpa file")
+        val abis = Build.SUPPORTED_ABIS.toList()
+        val apkAssets = (0 until assets.length())
+            .map { assets.getJSONObject(it) }
+            .filter { it.optString("name").endsWith(".apk") }
+        val universal = apkAssets.firstOrNull {
+            it.optString("name").contains("universal")
+        }
+        val chosen = abis.firstNotNullOfOrNull { abi ->
+            apkAssets.firstOrNull { it.optString("name").contains(abi) }
+        }
+        val asset = chosen ?: universal
+            ?: throw IllegalStateException("APK tidak ditemukan di rilis")
+        return UpdateCheck.Available(
             UpdateInfo(
                 version = version,
                 tag = tag,
@@ -78,8 +98,45 @@ object Updater {
                 apkName = asset.optString("name"),
                 apkSize = asset.optLong("size"),
                 htmlUrl = json.optString("html_url"),
-            )
-        }.getOrNull()
+            ),
+        )
+    }
+
+    private fun checkViaRedirect(): UpdateCheck {
+        val connection = URL("https://github.com/$REPO/releases/latest")
+            .openConnection() as HttpURLConnection
+        connection.instanceFollowRedirects = false
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 20_000
+        connection.setRequestProperty("User-Agent", "MB-Account-Updater")
+        val location = connection.getHeaderField("Location")
+            ?: throw IllegalStateException("Redirect rilis tidak ditemukan")
+        val tag = location.substringAfterLast("/tag/").substringBefore('?')
+        val version = tag.removePrefix("v")
+        if (version.isBlank() || version == location) {
+            throw IllegalStateException("Versi rilis tidak terbaca")
+        }
+        if (!isNewer(version, BuildConfig.VERSION_NAME)) return UpdateCheck.UpToDate
+        val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "universal"
+        val apkName = "MB-Account-v$version-$abi.apk"
+        val notes = runCatching {
+            get("https://raw.githubusercontent.com/$REPO/main/CHANGELOG.md")
+                .substringAfter("## [$version]", "")
+                .substringBefore("
+## [")
+                .trim()
+        }.getOrDefault("")
+        return UpdateCheck.Available(
+            UpdateInfo(
+                version = version,
+                tag = tag,
+                notes = notes,
+                apkUrl = "https://github.com/$REPO/releases/download/$tag/$apkName",
+                apkName = apkName,
+                apkSize = 0L,
+                htmlUrl = location,
+            ),
+        )
     }
 
     suspend fun download(

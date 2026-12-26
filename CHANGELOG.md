@@ -4,6 +4,16 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.1.0] - 2026-12-26
+
+### Ditambahkan
+
+- **Auto update agresif & proper**: cek tiap 1 menit saat app terbuka,
+  jalur cadangan tanpa rate-limit API GitHub, dan error dibedakan dari
+  "sudah versi terbaru".
+- **Changelog Markdown** di dialog update: heading, **bold**, list,
+  `code`, dan link ter-render rapi dan bisa di-scroll.
+
 ## [1.0.9] - 2026-12-26
 
 ### Diperbaiki
