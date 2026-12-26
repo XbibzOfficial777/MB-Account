@@ -117,7 +117,27 @@ fun SettingsScreen(
                     parseExtensionFile(context, uri)
                 }.getOrNull()
                 withContext(Dispatchers.Main) {
-                    editingExtension = parsed ?: Extension(name = "Ekstensi")
+                    if (parsed != null &&
+                        (parsed.code.isNotBlank() || parsed.css.isNotBlank())
+                    ) {
+                        store.updateSettings { current ->
+                            current.copy(
+                                extensions = current.extensions + parsed,
+                            )
+                        }
+                        Toast.makeText(
+                            context,
+                            "Ekstensi ${parsed.name} terpasang",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            context,
+                            "Ekstensi tidak punya content script yang " +
+                                "bisa dijalankan di WebView",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 }
             }
         }
@@ -1236,7 +1256,7 @@ private fun parseExtensionFile(
             val jsFiles = item.optJSONArray("js")
             if (jsFiles != null) {
                 for (j in 0 until jsFiles.length()) {
-                    files[jsFiles.optString(j)]?.let {
+                    files[jsFiles.optString(j).trimStart('/')]?.let {
                         code.append(String(it)).append("\n")
                     }
                 }
@@ -1244,7 +1264,7 @@ private fun parseExtensionFile(
             val cssFiles = item.optJSONArray("css")
             if (cssFiles != null) {
                 for (j in 0 until cssFiles.length()) {
-                    files[cssFiles.optString(j)]?.let {
+                    files[cssFiles.optString(j).trimStart('/')]?.let {
                         css.append(String(it)).append("\n")
                     }
                 }
