@@ -4,6 +4,16 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.3.0] - 2026-12-26
+
+### Diperbaiki
+
+- **Halaman modern tidak lagi kosong** (muse.ai, chat.z.ai, dan situs
+  `100vh` lain): WebView sekarang memakai layout `MATCH_PARENT` eksplisit,
+  terverifikasi di emulator KVM GitHub Actions.
+- Console DevTools: hasil perintah terformat benar, ada perintah
+  `help`, `clear`, `ua`, `url`, `title`, `reload`.
+
 ## [1.2.0] - 2026-12-26
 
 ### Ditambahkan
