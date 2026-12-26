@@ -125,15 +125,31 @@ fun SettingsScreen(
     var checkingUpdate by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        developer = Updater.fetchDeveloper()
-        developer?.avatarUrl?.takeIf { it.isNotBlank() }?.let { url ->
-            avatar = withContext(Dispatchers.IO) {
-                runCatching {
-                    java.net.URL(url).openStream().use {
-                        android.graphics.BitmapFactory.decodeStream(it)
-                    }
-                }.getOrNull()
+        // Realtime sync: refresh the developer profile while Settings
+        // is open, retrying quickly until the API answers.
+        while (true) {
+            val fetched = Updater.fetchDeveloper()
+            if (fetched != null) {
+                developer = fetched
+                fetched.avatarUrl.takeIf { it.isNotBlank() }?.let { url ->
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            val connection = java.net.URL(url)
+                                .openConnection() as java.net.HttpURLConnection
+                            connection.instanceFollowRedirects = true
+                            connection.setRequestProperty(
+                                "User-Agent",
+                                "MB-Account",
+                            )
+                            connection.inputStream.use {
+                                android.graphics.BitmapFactory.decodeStream(it)
+                            }
+                        }.getOrNull()
+                    }?.let { avatar = it }
+                }
             }
+            val apiOk = (developer?.publicRepos ?: -1) >= 0
+            kotlinx.coroutines.delay(if (apiOk) 5 * 60_000L else 30_000L)
         }
     }
     var homepageText by remember(settings.homepage) { mutableStateOf(settings.homepage) }
@@ -899,7 +915,7 @@ private fun DeveloperCard(
                 Spacer(Modifier.height(10.dp))
                 Text(bio, style = MaterialTheme.typography.bodyMedium)
             }
-            if (developer != null) {
+            if (developer != null && developer.publicRepos >= 0) {
                 Spacer(Modifier.height(12.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(20.dp),

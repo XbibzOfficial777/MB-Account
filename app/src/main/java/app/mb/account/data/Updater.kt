@@ -321,7 +321,7 @@ object Updater {
     }
 
     suspend fun fetchDeveloper(): DeveloperProfile? = withContext(Dispatchers.IO) {
-        runCatching {
+        val fromApi = runCatching {
             val json = JSONObject(get("$API/users/XbibzOfficial777"))
             DeveloperProfile(
                 login = json.optString("login"),
@@ -336,6 +336,20 @@ object Updater {
                 blog = json.optString("blog"),
             )
         }.getOrNull()
+        // Realtime fallback that needs no API quota: the avatar endpoint
+        // always serves the current profile picture.
+        fromApi ?: DeveloperProfile(
+            login = "XbibzOfficial777",
+            name = "Xbibz Official Developer",
+            bio = "",
+            avatarUrl = "https://github.com/XbibzOfficial777.png?size=256",
+            htmlUrl = "https://github.com/XbibzOfficial777",
+            followers = -1,
+            following = -1,
+            publicRepos = -1,
+            location = "",
+            blog = "",
+        )
     }
 
     private fun get(url: String): String {
