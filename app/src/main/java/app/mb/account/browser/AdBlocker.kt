@@ -36,8 +36,7 @@ object AdBlocker {
         "googleusercontent.com", "youtube.com", "youtu.be",
         "akamaized.net", "cloudfront.net", "fbcdn.net",
         "cdninstagram.com", "twimg.com", "vimeocdn.com",
-        "jwplayer.com", "brightcove.com", "akamaized.net",
-        "video.twimg.com", "scontent.cdninstagram.com",
+        "jwplayer.com", "brightcove.com",
     )
 
     private val LIST_URLS = listOf(
