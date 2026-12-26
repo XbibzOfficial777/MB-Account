@@ -99,6 +99,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         intentState.value = intent
         val store = Store(applicationContext)
+        if (BuildConfig.DEBUG) {
+            app.mb.account.browser.RenderOverrides.disableAdBlock =
+                intent?.getBooleanExtra("disable_adblock", false) ?: false
+            app.mb.account.browser.RenderOverrides.disableInject =
+                intent?.getBooleanExtra("disable_inject", false) ?: false
+        }
         setContent {
             MbApp(store = store, intent = intentState.value)
         }

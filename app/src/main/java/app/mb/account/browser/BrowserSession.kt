@@ -80,6 +80,12 @@ sealed interface WebRequest {
  * WebViews survive leaving the browser screen, so returning to an
  * account is instant; they are destroyed on account delete / app exit.
  */
+/** Debug-only render test overrides, set from intent extras. */
+object RenderOverrides {
+    var disableAdBlock: Boolean = false
+    var disableInject: Boolean = false
+}
+
 class BrowserSession(
     val account: Account,
     private val store: Store,
@@ -236,7 +242,7 @@ class BrowserSession(
                 view: WebView,
                 request: WebResourceRequest,
             ): WebResourceResponse? {
-                if (settingsProvider().adBlock &&
+                if (!RenderOverrides.disableAdBlock && settingsProvider().adBlock &&
                     AdBlocker.shouldBlock(request.url, request.isForMainFrame, view.url)
                 ) {
                     return WebResourceResponse(
@@ -285,13 +291,15 @@ class BrowserSession(
                 store.recordHistory(account.id, url, title)
                 store.touchAccount(account.id, url, title)
                 Profiles.flushCookies(account)
-                if (!entry.desktop) {
-                    view.evaluateJavascript(VIEWPORT_FIX_SCRIPT, null)
+                if (!RenderOverrides.disableInject) {
+                    if (!entry.desktop) {
+                        view.evaluateJavascript(VIEWPORT_FIX_SCRIPT, null)
+                    }
+                    if (settingsProvider().adBlock) {
+                        view.evaluateJavascript(AD_HIDE_SCRIPT, null)
+                    }
+                    injectExtensions(view)
                 }
-                if (settingsProvider().adBlock) {
-                    view.evaluateJavascript(AD_HIDE_SCRIPT, null)
-                }
-                injectExtensions(view)
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
@@ -350,6 +358,13 @@ class BrowserSession(
                     ),
                 )
                 while (entry.console.size > 300) entry.console.removeAt(0)
+                if (app.mb.account.BuildConfig.DEBUG) {
+                    android.util.Log.d(
+                        "MBConsole",
+                        consoleMessage.messageLevel().name + ": " +
+                            consoleMessage.message(),
+                    )
+                }
                 onConsole?.invoke(entry.tabId)
                 return true
             }

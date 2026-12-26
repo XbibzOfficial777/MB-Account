@@ -63,6 +63,5 @@ jobs:
           name: emulator-render-test
           path: |
             screenshot-*.png
-            ui-muse.xml
-            logcat.txt
+            console-*.txt
           if-no-files-found: ignore
