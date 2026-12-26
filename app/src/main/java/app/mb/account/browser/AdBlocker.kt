@@ -19,8 +19,9 @@ import kotlinx.coroutines.withContext
  * lists uBlock Origin ships (uAssets + EasyList + EasyPrivacy) through a
  * small native engine:
  *  - network rules (`||domain^`) block ad/tracker requests,
- *  - exception rules (`@@||domain^`) whitelist,
- *  - generic cosmetic rules (`##.selector`) hide leftover ad slots.
+ *  - exception rules (`@@||domain^`) whitelist.
+ * Cosmetic CSS rules are intentionally not injected: they can break
+ * page layout in a WebView, network blocking does the real work.
  *
  * Lists are downloaded from the upstream repositories, cached on device,
  * and refreshed weekly (or manually from Settings), so blocking always
@@ -40,7 +41,6 @@ object AdBlocker {
     private const val CACHE_FILE = "adblock-filters.txt"
     private const val META_FILE = "adblock-meta.txt"
     private const val MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
-    private const val MAX_COSMETIC = 1500
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -49,9 +49,6 @@ object AdBlocker {
 
     @Volatile
     private var allowedDomains: Set<String> = emptySet()
-
-    @Volatile
-    private var cosmeticSelectors: List<String> = emptyList()
 
     @Volatile
     var ruleCount: Int = 0
@@ -64,8 +61,13 @@ object AdBlocker {
     @Volatile
     private var appContext: Context? = null
 
+    /** Mirrors the user setting; service-worker filtering reads this. */
+    @Volatile
+    var enabled: Boolean = true
+
     fun init(context: Context) {
         appContext = context.applicationContext
+        installServiceWorkerFilter()
         scope.launch {
             loadFromCache()
             val age = System.currentTimeMillis() - updatedAt
@@ -123,7 +125,6 @@ object AdBlocker {
     private fun parse(text: String) {
         val blocked = HashSet<String>(TrackerBlocker.domains)
         val allowed = HashSet<String>()
-        val cosmetic = ArrayList<String>()
         var rules = 0
         for (rawLine in text.lineSequence()) {
             val line = rawLine.trim()
@@ -136,17 +137,10 @@ object AdBlocker {
                 line.startsWith("||") -> extractDomain(line.substring(2))
                     ?.let { blocked.add(it) }
 
-                line.startsWith("##") -> {
-                    val selector = line.substring(2).trim()
-                    if (cosmetic.size < MAX_COSMETIC && isSafeSelector(selector)) {
-                        cosmetic.add(selector)
-                    }
-                }
             }
         }
         blockedDomains = blocked
         allowedDomains = allowed
-        cosmeticSelectors = cosmetic
         ruleCount = rules
     }
 
@@ -164,14 +158,6 @@ object AdBlocker {
         return domain
     }
 
-    private fun isSafeSelector(selector: String): Boolean {
-        if (selector.isEmpty() || selector.length > 100) return false
-        if (selector.any { it == '{' || it == '}' || it == ';' || it == '<' || it == '>' }) {
-            return false
-        }
-        if (selector.contains("+js(") || selector.contains(":has(")) return false
-        return selector.first() in ".#["
-    }
 
     /**
      * True when [uri] is an ad/tracker request that should be blocked.
@@ -215,20 +201,42 @@ object AdBlocker {
         }
     }
 
-    /** JavaScript that hides generic ad slots; null when no rules loaded. */
-    fun cosmeticScript(): String? {
-        val selectors = cosmeticSelectors
-        if (selectors.isEmpty()) return null
-        val css = selectors.joinToString(",") + "{display:none!important}"
-        val escaped = css.replace("\\", "\\\\").replace("'", "\\'")
-        return """
-            (function(){
-              try{
-                var s=document.createElement('style');
-                s.textContent='$escaped';
-                (document.head||document.documentElement).appendChild(s);
-              }catch(e){}
-            })();
-        """.trimIndent()
+}
+
+/**
+ * Also filter requests made by service workers, not just pages.
+ * Installed once; honours [AdBlocker.enabled] at request time.
+ */
+private fun installServiceWorkerFilter() {
+    if (!androidx.webkit.WebViewFeature.isFeatureSupported(
+            androidx.webkit.WebViewFeature.SERVICE_WORKER_BASIC_USAGE,
+        )
+    ) {
+        return
+    }
+    app.mb.account.data.ignoreFailure {
+        androidx.webkit.ServiceWorkerControllerCompat.getInstance()
+            .setServiceWorkerClient(
+                object : androidx.webkit.ServiceWorkerClientCompat() {
+                    override fun shouldInterceptRequest(
+                        request: android.webkit.WebResourceRequest,
+                    ): android.webkit.WebResourceResponse? {
+                        if (AdBlocker.enabled &&
+                            AdBlocker.shouldBlock(
+                                request.url,
+                                request.isForMainFrame,
+                                request.requestHeaders["Referer"],
+                            )
+                        ) {
+                            return android.webkit.WebResourceResponse(
+                                "text/plain",
+                                "utf-8",
+                                java.io.ByteArrayInputStream(ByteArray(0)),
+                            )
+                        }
+                        return null
+                    }
+                },
+            )
     }
 }

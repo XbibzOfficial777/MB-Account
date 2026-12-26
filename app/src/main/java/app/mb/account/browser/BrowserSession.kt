@@ -255,10 +255,8 @@ class BrowserSession(
                 store.recordHistory(account.id, url, title)
                 store.touchAccount(account.id, url, title)
                 Profiles.flushCookies(account)
-                if (settingsProvider().adBlock) {
-                    AdBlocker.cosmeticScript()?.let { script ->
-                        view.evaluateJavascript(script, null)
-                    }
+                if (!entry.desktop) {
+                    view.evaluateJavascript(VIEWPORT_FIX_SCRIPT, null)
                 }
             }
 
@@ -422,6 +420,26 @@ class BrowserSession(
             download(activity, url, userAgent, contentDisposition, mimeType)
         }
 
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_CLIENT_BASIC_USAGE)) {
+            ignoreFailure {
+                androidx.webkit.WebViewCompat.setWebViewRenderProcessClient(
+                    webView,
+                    object : androidx.webkit.WebViewRenderProcessClient() {
+                        override fun onRenderProcessUnresponsive(
+                            view: WebView,
+                            renderer: androidx.webkit.WebViewRenderProcess?,
+                        ) {
+                            renderer?.terminate()
+                        }
+
+                        override fun onRenderProcessResponsive(
+                            view: WebView,
+                            renderer: androidx.webkit.WebViewRenderProcess?,
+                        ) = Unit
+                    },
+                )
+            }
+        }
         webView.isNestedScrollingEnabled = true
         webView.isLongClickable = true
         webView.isHapticFeedbackEnabled = true
@@ -429,6 +447,7 @@ class BrowserSession(
 
     private fun applySettings(webView: WebView, desktop: Boolean) {
         val settings = settingsProvider()
+        AdBlocker.enabled = settings.adBlock
         val web = webView.settings
         web.javaScriptEnabled = settings.javaScript
         web.domStorageEnabled = true
@@ -437,8 +456,18 @@ class BrowserSession(
         web.setSupportZoom(true)
         web.builtInZoomControls = true
         web.displayZoomControls = false
+        // Responsive pages: wide viewport + overview + text autosizing,
+        // so sites adapt to the screen like in Chrome/Brave.
         web.useWideViewPort = true
         web.loadWithOverviewMode = true
+        web.layoutAlgorithm = WebSettings.LayoutAlgorithm.TEXT_AUTOSIZING
+        web.setInitialScale(0)
+        web.defaultFontSize = 16
+        web.minimumFontSize = 8
+        web.setGeolocationEnabled(true)
+        web.setOffscreenPreRaster(true)
+        web.blockNetworkImage = false
+        web.blockNetworkLoads = false
         web.textZoom = settings.textZoom
         web.cacheMode = WebSettings.LOAD_DEFAULT
         web.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
@@ -458,6 +487,18 @@ class BrowserSession(
             val cookies = Profiles.cookieManager(account)
             cookies.setAcceptCookie(settings.cookies)
             cookies.setAcceptThirdPartyCookies(webView, settings.thirdPartyCookies)
+        }
+        // Privacy: do not leak the app package in X-Requested-With.
+        if (WebViewFeature.isFeatureSupported(
+                WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST,
+            )
+        ) {
+            ignoreFailure {
+                WebSettingsCompat.setRequestedWithHeaderMode(
+                    web,
+                    WebSettingsCompat.REQUESTED_WITH_HEADER_NO_HEADER,
+                )
+            }
         }
         // Darken web content with the app theme when the site has no dark mode.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
@@ -591,6 +632,20 @@ class BrowserSession(
             "netflix.com" to (listOf("com.netflix.mediaclient") to true),
             "github.com" to (listOf("com.github.android") to true),
         )
+        // Add a responsive viewport to pages that forgot one.
+        private const val VIEWPORT_FIX_SCRIPT = """
+            (function(){
+              try{
+                if(!document.querySelector('meta[name=viewport]')){
+                  var m=document.createElement('meta');
+                  m.name='viewport';
+                  m.content='width=device-width, initial-scale=1';
+                  (document.head||document.documentElement).appendChild(m);
+                }
+              }catch(e){}
+            })();
+        """
+
         private const val DESKTOP_UA =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"

@@ -4,6 +4,20 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.4] - 2026-12-26
+
+### Ditambahkan
+
+- WebView modern: viewport responsif + text autosizing (halaman menyesuaikan
+  layar), pre-raster, pemulihan crash render process, header
+  X-Requested-With disembunyikan, adblock juga memfilter service worker.
+- Toggle Adblock cepat di menu browser (selain di Pengaturan).
+
+### Diperbaiki
+
+- Adblock tidak lagi menyuntikkan CSS kosmetik yang bisa merusak layout
+  halaman; pemblokiran jaringan uBlock Origin tetap penuh.
+
 ## [1.0.3] - 2026-12-26
 
 ### Ditambahkan

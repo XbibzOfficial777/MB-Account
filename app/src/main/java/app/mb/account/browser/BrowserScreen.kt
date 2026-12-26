@@ -834,6 +834,12 @@ fun BrowserScreen(
             account = account,
             ui = ui,
             desktop = session.isDesktop(activeTab.id),
+            adBlock = settings.adBlock,
+            onAdBlock = { enabled ->
+                store.updateSettings { it.copy(adBlock = enabled) }
+                AdBlocker.enabled = enabled
+                activeWebView()?.reload()
+            },
             onDismiss = { showMenu = false },
             onNewTab = {
                 showMenu = false

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
@@ -230,6 +231,8 @@ internal fun BrowserMenuSheet(
     account: Account,
     ui: TabUiState,
     desktop: Boolean,
+    adBlock: Boolean,
+    onAdBlock: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onNewTab: () -> Unit,
     onBookmarks: () -> Unit,
@@ -275,6 +278,26 @@ internal fun BrowserMenuSheet(
                     modifier = Modifier.weight(1f),
                 )
                 Switch(checked = desktop, onCheckedChange = onDesktop)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onAdBlock(!adBlock) }
+                    .padding(horizontal = 24.dp, vertical = 10.dp),
+            ) {
+                Icon(
+                    Icons.Filled.Shield,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    "Adblock",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = adBlock, onCheckedChange = onAdBlock)
             }
             HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
             MenuRow(Icons.Filled.Share, "Bagikan", onClick = onShare)
