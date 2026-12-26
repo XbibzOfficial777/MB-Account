@@ -22,7 +22,7 @@
 [![Gradle](https://img.shields.io/badge/Gradle-9.9.4-02303A?style=for-the-badge&logo=gradle&logoColor=white)](https://gradle.org)
 [![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/XbibzOfficial777/MB-Account/actions)
 
-[🇮🇩 Bahasa Indonesia](README.md) · [🇬🇧 English](README.en.md) · [🇨🇳 中文](README.zh-CN.md)
+[🇬🇧 English](README.md) · [🇮🇩 Bahasa Indonesia](README.id.md) · [🇨🇳 中文](README.zh-CN.md)
 
 [**⬇️ 下载 APK**](https://github.com/XbibzOfficial777/MB-Account/releases/latest)
 

@@ -8,7 +8,7 @@ Panduan untuk AI agent / developer yang mengerjakan repo ini.
 - Package / applicationId / namespace: `app.mb.account`
 - About / author: **Xbibz Official Technology ID**
 - Bahasa UI: Indonesia, teks seperlunya. Jangan tambah kalimat hiasan di UI.
-- README wajib 3 bahasa: `README.md` (Indonesia), `README.en.md`, `README.zh-CN.md`.
+- README wajib 3 bahasa: `README.md` (English, default), `README.id.md`, `README.zh-CN.md`.
   Ubah satu, ubah ketiganya.
 
 ## Stack (pin di `gradle/libs.versions.toml`)
