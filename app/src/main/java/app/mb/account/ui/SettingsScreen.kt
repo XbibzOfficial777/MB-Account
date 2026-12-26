@@ -79,6 +79,8 @@ import app.mb.account.data.ThemeMode
 import app.mb.account.data.UserAgentMode
 import app.mb.account.data.DeveloperProfile
 import app.mb.account.data.Extension
+import app.mb.account.data.DownloadControl
+import app.mb.account.data.DownloadResult
 import app.mb.account.data.UpdateCheck
 import app.mb.account.data.UpdateInfo
 import app.mb.account.data.Updater
@@ -947,14 +949,31 @@ internal fun UpdateDialog(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var progress by remember { mutableFloatStateOf(-1f) }
     var failed by remember { mutableStateOf(false) }
+    var paused by remember { mutableStateOf(false) }
+    val control = remember { DownloadControl() }
+    val readyFile = remember(info.version) {
+        Updater.downloadedFile(context, info)
+    }
+    val partial = remember(info.version) {
+        Updater.partialBytes(context, info)
+    }
 
     AlertDialog(
-        onDismissRequest = { if (progress < 0f) onDismiss() },
+        onDismissRequest = onDismiss,
         title = { Text("Update v${info.version}") },
         text = {
             Column {
                 Text(
-                    "Versi baru tersedia. Unduh dan pasang langsung dari sini.",
+                    when {
+                        readyFile != null ->
+                            "Update sudah terunduh. Tinggal pasang."
+                        partial > 0 && progress < 0f ->
+                            "Unduhan terjeda. Lanjutkan dari " +
+                                "${partial / 1024} KB."
+                        else ->
+                            "Versi baru tersedia. Unduh dan pasang " +
+                                "langsung dari sini."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (info.notes.isNotBlank()) {
@@ -992,33 +1011,64 @@ internal fun UpdateDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    failed = false
-                    progress = 0f
-                    scope.launch {
-                        val file = Updater.download(context, info) { value ->
-                            progress = value
+            when {
+                readyFile != null -> Button(
+                    onClick = {
+                        runCatching { Updater.install(context, readyFile) }
+                            .onFailure { failed = true }
+                        onDismiss()
+                    },
+                ) { Text("Pasang update") }
+
+                progress >= 0f && !paused -> Button(
+                    onClick = {
+                        control.paused = true
+                        paused = true
+                    },
+                ) { Text("Jeda") }
+
+                else -> Button(
+                    onClick = {
+                        failed = false
+                        paused = false
+                        control.paused = false
+                        if (progress < 0f) progress = 0f
+                        scope.launch {
+                            when (
+                                val result = Updater.download(
+                                    context,
+                                    info,
+                                    control,
+                                ) { value -> progress = value }
+                            ) {
+                                is DownloadResult.Completed -> {
+                                    progress = 1f
+                                    runCatching {
+                                        Updater.install(context, result.file)
+                                    }.onFailure { failed = true }
+                                    onDismiss()
+                                }
+                                DownloadResult.Paused -> paused = true
+                                is DownloadResult.Failed -> {
+                                    failed = true
+                                    progress = -1f
+                                }
+                            }
                         }
-                        if (file == null) {
-                            failed = true
-                            progress = -1f
-                        } else {
-                            progress = 1f
-                            runCatching { Updater.install(context, file) }
-                                .onFailure { failed = true }
-                            onDismiss()
-                        }
-                    }
-                },
-                enabled = progress < 0f,
-            ) { Text("Update sekarang") }
+                    },
+                ) {
+                    Text(
+                        when {
+                            paused -> "Lanjutkan"
+                            partial > 0 -> "Lanjutkan unduhan"
+                            else -> "Update sekarang"
+                        },
+                    )
+                }
+            }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = progress < 0f,
-            ) { Text("Nanti") }
+            TextButton(onClick = onDismiss) { Text("Nanti") }
         },
     )
 }

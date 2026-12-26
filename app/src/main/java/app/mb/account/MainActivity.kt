@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
             app.mb.account.browser.RenderOverrides.disableInject =
                 intent?.getBooleanExtra("disable_inject", false) ?: false
         }
+        app.mb.account.data.Updater.cleanupInstalled(this)
         setContent {
             MbApp(store = store, intent = intentState.value)
         }

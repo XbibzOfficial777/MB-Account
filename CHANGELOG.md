@@ -4,6 +4,18 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.5.0] - 2026-12-26
+
+### Ditambahkan
+
+- **Unduhan update bisa dijeda & dilanjutkan** (HTTP Range), tidak
+  corrupt saat dilanjutkan.
+- Update yang sudah terunduh tapi belum dipasang: tombol langsung
+  **Pasang update**, tidak unduh ulang.
+- File update corrupt terdeteksi (ukuran + package + versi), otomatis
+  dihapus dan diunduh ulang sampai 2x retry.
+- Setelah update berhasil terpasang, package APK lama otomatis dihapus.
+
 ## [1.4.0] - 2026-12-26
 
 ### Ditambahkan
