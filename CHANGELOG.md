@@ -4,6 +4,15 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.9] - 2026-12-26
+
+### Diperbaiki
+
+- Pull-to-refresh ditulis ulang dengan gesture sentuh langsung di WebView
+  (tarik ke bawah di posisi atas halaman), indikator melingkar seperti Chrome.
+- Halaman seperti muse.ai tampil kosong/hitam: mode gelapkan situs
+  sekarang nonaktif secara default dan layout WebView kembali NORMAL.
+
 ## [1.0.8] - 2026-12-26
 
 ### Diperbaiki

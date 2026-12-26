@@ -265,7 +265,7 @@ class Store(context: Context) {
                 .put("desktopDefault", s.desktopDefault)
                 .put("userAgentMode", s.userAgentMode.name)
                 .put("customUserAgent", s.customUserAgent)
-                .put("forceDarkWeb", s.forceDarkWeb)
+                .put("forceDarkWebV2", s.forceDarkWeb)
                 .put("adBlock", s.adBlock)
                 .put("disableAutoAppRedirect", s.disableAutoAppRedirect)
                 .put("textZoom", s.textZoom)
@@ -346,7 +346,7 @@ class Store(context: Context) {
                 desktopDefault = so.optBoolean("desktopDefault", false),
                 userAgentMode = enumOr(so.optString("userAgentMode"), UserAgentMode.DEFAULT),
                 customUserAgent = so.optString("customUserAgent"),
-                forceDarkWeb = so.optBoolean("forceDarkWeb", true),
+                forceDarkWeb = so.optBoolean("forceDarkWebV2", false),
                 adBlock = so.optBoolean("adBlock", so.optBoolean("blockTrackers", true)),
                 disableAutoAppRedirect = so.optBoolean("disableAutoAppRedirect", false),
                 textZoom = so.optInt("textZoom", 100).coerceIn(50, 200),

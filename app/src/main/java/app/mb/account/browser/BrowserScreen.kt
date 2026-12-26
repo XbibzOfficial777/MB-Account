@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -66,9 +67,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,6 +78,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -87,6 +89,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -163,6 +166,9 @@ fun BrowserScreen(
     var showSwitcher by remember { mutableStateOf(false) }
     var showDevTools by remember { mutableStateOf(false) }
     var consoleVersion by remember { mutableIntStateOf(0) }
+    var pullDistance by remember { mutableFloatStateOf(0f) }
+    var pullStartY by remember { mutableFloatStateOf(0f) }
+    var pulling by remember { mutableStateOf(false) }
     var dialogRequest by remember { mutableStateOf<WebRequest?>(null) }
     var fullscreenView by remember { mutableStateOf<View?>(null) }
     var fullscreenCallback by remember {
@@ -261,6 +267,39 @@ fun BrowserScreen(
         }
         session.onCloseTab = { tabId -> closeTab(tabId) }
         session.onConsole = { if (showDevTools) consoleVersion++ }
+        session.onPullTouch = { webView, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    pullStartY = event.y
+                    pulling = false
+                    pullDistance = 0f
+                    false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dy = event.y - pullStartY
+                    if (webView.scrollY <= 0 && dy > 24f) {
+                        pulling = true
+                        pullDistance = (dy - 24f).coerceAtMost(320f)
+                        true
+                    } else {
+                        if (pulling && dy <= 0f) {
+                            pulling = false
+                            pullDistance = 0f
+                        }
+                        false
+                    }
+                }
+                android.view.MotionEvent.ACTION_UP,
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    val shouldRefresh = pulling && pullDistance > 170f
+                    pulling = false
+                    pullDistance = 0f
+                    if (shouldRefresh) webView.reload()
+                    shouldRefresh
+                }
+                else -> false
+            }
+        }
         session.onFullscreen = { view, callback ->
             fullscreenView = view
             fullscreenCallback = callback
@@ -308,6 +347,7 @@ fun BrowserScreen(
             session.onPopupTab = null
             session.onCloseTab = null
             session.onConsole = null
+            session.onPullTouch = null
             session.onFullscreen = null
             session.onRequest = null
             persistTabs()
@@ -501,14 +541,11 @@ fun BrowserScreen(
             }
 
             // Web content, with pull-to-refresh like Chrome/Brave.
-            PullToRefreshBox(
-                isRefreshing = ui.loading,
-                onRefresh = { activeWebView()?.reload() },
-                modifier = Modifier
+            Box(
+                Modifier
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
-            Box(Modifier.fillMaxSize()) {
                 key(activeTab.id) {
                 AndroidView(
                     factory = { ctx ->
@@ -647,6 +684,32 @@ fun BrowserScreen(
                 }
             }
 
+                if (pullDistance > 0f || ui.loading) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 10.dp)
+                            .graphicsLayer {
+                                translationY = pullDistance * 0.45f
+                                alpha = if (ui.loading) 1f
+                                else (pullDistance / 170f).coerceIn(0f, 1f)
+                            },
+                    ) {
+                        CircularProgressIndicator(
+                            progress = {
+                                if (ui.loading) ui.progress / 100f
+                                else (pullDistance / 170f).coerceIn(0f, 1f)
+                            },
+                            modifier = Modifier
+                                .padding(9.dp)
+                                .size(22.dp),
+                            strokeWidth = 3.dp,
+                        )
+                    }
+                }
             }
 
             // Find in page

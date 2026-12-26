@@ -99,7 +99,7 @@ data class Settings(
     val desktopDefault: Boolean = false,
     val userAgentMode: UserAgentMode = UserAgentMode.DEFAULT,
     val customUserAgent: String = "",
-    val forceDarkWeb: Boolean = true,
+    val forceDarkWeb: Boolean = false,
     /** Adblock with uBlock Origin filter lists, on by default. */
     val adBlock: Boolean = true,
     /** When true, links never auto-redirect out to other apps. */

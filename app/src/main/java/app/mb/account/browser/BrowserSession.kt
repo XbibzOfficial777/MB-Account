@@ -105,6 +105,7 @@ class BrowserSession(
     var onFullscreen: ((View?, WebChromeClient.CustomViewCallback?) -> Unit)? = null
     var onTabMeta: ((TabItem) -> Unit)? = null
     var onConsole: ((tabId: String) -> Unit)? = null
+    var onPullTouch: ((WebView, android.view.MotionEvent) -> Boolean)? = null
 
     fun entry(tabId: String): Entry? = entries[tabId]
 
@@ -465,6 +466,9 @@ class BrowserSession(
             download(activity, url, userAgent, contentDisposition, mimeType)
         }
 
+        webView.setOnTouchListener { view, event ->
+            onPullTouch?.invoke(view as WebView, event) ?: false
+        }
         webView.isNestedScrollingEnabled = true
         webView.isLongClickable = true
         webView.isHapticFeedbackEnabled = true
@@ -485,7 +489,7 @@ class BrowserSession(
         // so sites adapt to the screen like in Chrome/Brave.
         web.useWideViewPort = true
         web.loadWithOverviewMode = true
-        web.layoutAlgorithm = WebSettings.LayoutAlgorithm.TEXT_AUTOSIZING
+        web.layoutAlgorithm = WebSettings.LayoutAlgorithm.NORMAL
         webView.setInitialScale(0)
         web.defaultFontSize = 16
         web.minimumFontSize = 8
