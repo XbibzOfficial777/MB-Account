@@ -46,7 +46,7 @@ class Store(context: Context) {
         val next = transform(_state.value)
         _state.value = next
         scope.launch {
-            runCatching {
+            ignoreFailure {
                 appContext.dataStore.edit { it[STATE_KEY] = encode(next) }
             }
         }

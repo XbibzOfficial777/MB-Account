@@ -30,6 +30,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
@@ -47,8 +49,6 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Sort
-import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -356,7 +356,7 @@ fun AccountsScreen(
                 Box {
                     TextButton(onClick = { sortMenu = true }) {
                         Icon(
-                            Icons.Filled.Sort,
+                            Icons.AutoMirrored.Filled.Sort,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -401,7 +401,7 @@ fun AccountsScreen(
                     },
                 ) {
                     Icon(
-                        if (settings.gridView) Icons.Filled.ViewList else Icons.Filled.GridView,
+                        if (settings.gridView) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
                         contentDescription = "Tampilan",
                     )
                 }

@@ -8,6 +8,7 @@ import androidx.webkit.Profile
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import app.mb.account.data.ignoreFailure
 import app.mb.account.data.Account
 
 /**
@@ -35,7 +36,7 @@ object Profiles {
     /** Bind [webView] to the account profile. Call before the first load. */
     fun attach(webView: WebView, account: Account) {
         if (!supported) return
-        runCatching {
+        ignoreFailure {
             ProfileStore.getInstance().getOrCreateProfile(account.profileName)
             WebViewCompat.setProfile(webView, account.profileName)
         }
@@ -67,7 +68,7 @@ object Profiles {
      */
     fun clearCache(context: Context, account: Account, live: List<WebView>) {
         if (live.isNotEmpty()) {
-            live.forEach { runCatching { it.clearCache(true) } }
+            live.forEach { ignoreFailure { it.clearCache(true) } }
             return
         }
         withTempWebView(context, account) { it.clearCache(true) }
@@ -78,15 +79,15 @@ object Profiles {
      * grants, cache, history and form data. The account itself stays.
      */
     fun clearData(context: Context, account: Account, live: List<WebView>) {
-        runCatching {
+        ignoreFailure {
             cookieManager(account).removeAllCookies(null)
             cookieManager(account).flush()
         }
-        runCatching { webStorage(account).deleteAllData() }
-        runCatching { profile(account)?.geolocationPermissions?.clearAll() }
+        ignoreFailure { webStorage(account).deleteAllData() }
+        ignoreFailure { profile(account)?.geolocationPermissions?.clearAll() }
         if (live.isNotEmpty()) {
             live.forEach { webView ->
-                runCatching {
+                ignoreFailure {
                     webView.clearCache(true)
                     webView.clearHistory()
                     webView.clearFormData()
@@ -103,7 +104,7 @@ object Profiles {
     }
 
     fun flushCookies(account: Account) {
-        runCatching { cookieManager(account).flush() }
+        ignoreFailure { cookieManager(account).flush() }
     }
 
     fun webViewVersion(context: Context): String {
@@ -123,7 +124,7 @@ object Profiles {
         } catch (_: Throwable) {
             // Profile may already be gone; clearing is best-effort.
         } finally {
-            runCatching {
+            ignoreFailure {
                 webView.stopLoading()
                 webView.destroy()
             }

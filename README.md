@@ -149,7 +149,7 @@ Build resmi berjalan di **GitHub Actions** — lihat
 Release di-build dan diterbitkan otomatis oleh GitHub Actions setiap push ke
 `main` atau tag `vX.Y.Z`: unit test → build release (minify + shrink
 resources + **R8 full mode**, ter-signing) → verifikasi tanda tangan →
-upload **APK + AAB + SHA-256 + changelog** ke GitHub Releases.
+upload **APK per-ABI (armeabi-v7a, arm64-v8a, x86, x86_64) + universal + AAB + SHA-256 + changelog** ke GitHub Releases. Signing memakai skema **V2 + V3 + V4** (tanpa V1), dan build dijaga **tanpa warning** (`allWarningsAsErrors`).
 
 Signing key disimpan sebagai **GitHub Secrets**, tidak pernah di repo.
 Empat secret yang dibutuhkan:

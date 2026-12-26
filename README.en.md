@@ -150,7 +150,7 @@ Official builds run on **GitHub Actions** — see
 Releases are built and published automatically by GitHub Actions on every
 push to `main` or a `vX.Y.Z` tag: unit tests → release build (minify +
 shrink resources + **R8 full mode**, signed) → signature verification →
-**APK + AAB + SHA-256 + changelog** uploaded to GitHub Releases.
+**per-ABI APKs (armeabi-v7a, arm64-v8a, x86, x86_64) + universal APK + AAB + SHA-256 + changelog** uploaded to GitHub Releases. Signing uses **V2 + V3 + V4** schemes (no V1), and the build is kept **warning-free** (`allWarningsAsErrors`).
 
 The signing key lives in **GitHub Secrets**, never in the repo.
 Four secrets are required:

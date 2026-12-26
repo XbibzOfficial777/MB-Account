@@ -18,7 +18,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.mb.account.data.UrlResolver
 
@@ -127,7 +130,7 @@ internal fun WebRequestDialog(
                             onValueChange = { password = it },
                             label = { Text("Kata sandi") },
                             singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = PasswordMaskTransformation,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -203,4 +206,12 @@ internal fun WebRequestDialog(
         // Handled by launchers in BrowserScreen, never shown as a dialog.
         is WebRequest.Permission, is WebRequest.FileChooser -> Unit
     }
+}
+
+/** Masks password input with bullets, keeping cursor mapping 1:1. */
+private val PasswordMaskTransformation = VisualTransformation { text ->
+    TransformedText(
+        AnnotatedString("•".repeat(text.text.length)),
+        OffsetMapping.Identity,
+    )
 }

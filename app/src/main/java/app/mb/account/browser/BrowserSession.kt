@@ -28,6 +28,7 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import app.mb.account.data.ignoreFailure
 import app.mb.account.data.Account
 import app.mb.account.data.Settings
 import app.mb.account.data.Store
@@ -155,7 +156,7 @@ class BrowserSession(
     }
 
     private fun destroy(webView: WebView) {
-        runCatching {
+        ignoreFailure {
             (webView.parent as? ViewGroup)?.removeView(webView)
             webView.stopLoading()
             webView.webChromeClient = null
@@ -430,7 +431,6 @@ class BrowserSession(
         val web = webView.settings
         web.javaScriptEnabled = settings.javaScript
         web.domStorageEnabled = true
-        web.databaseEnabled = true
         web.loadsImagesAutomatically = true
         web.mediaPlaybackRequiresUserGesture = false
         web.setSupportZoom(true)
@@ -448,14 +448,14 @@ class BrowserSession(
         web.allowContentAccess = true
         web.userAgentString = if (desktop) DESKTOP_UA else null
 
-        runCatching {
+        ignoreFailure {
             val cookies = Profiles.cookieManager(account)
             cookies.setAcceptCookie(settings.cookies)
             cookies.setAcceptThirdPartyCookies(webView, settings.thirdPartyCookies)
         }
         // Darken web content with the app theme when the site has no dark mode.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-            runCatching {
+            ignoreFailure {
                 WebSettingsCompat.setAlgorithmicDarkeningAllowed(
                     web,
                     settings.forceDarkWeb && darkProvider(),
@@ -523,7 +523,7 @@ class BrowserSession(
     }
 
     private fun openExternal(context: Context, uri: Uri) {
-        runCatching {
+        try {
             val intent = if (uri.scheme == "intent") {
                 Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME)
             } else {
@@ -531,7 +531,7 @@ class BrowserSession(
             }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
-        }.recoverCatching {
+        } catch (_: Throwable) {
             // intent:// fallback URL, when the target app is missing.
             val fallback = uri.getQueryParameter("browser_fallback_url")
                 ?: Regex("S\\.browser_fallback_url=([^;]+)")

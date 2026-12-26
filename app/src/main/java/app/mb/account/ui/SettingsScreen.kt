@@ -38,6 +38,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -57,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.mb.account.data.ignoreFailure
 import app.mb.account.BuildConfig
 import app.mb.account.R
 import app.mb.account.browser.Profiles
@@ -290,14 +292,17 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Slider(
+                val sliderState = rememberSliderState(
                     value = zoom,
+                    steps = 14,
+                    valueRange = 50f..200f,
+                )
+                Slider(
+                    state = sliderState,
                     onValueChange = { zoom = it },
                     onValueChangeFinished = {
                         store.updateSettings { it.copy(textZoom = zoom.toInt()) }
                     },
-                    valueRange = 50f..200f,
-                    steps = 14,
                 )
             }
 
@@ -406,7 +411,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                runCatching {
+                                ignoreFailure {
                                     context.startActivity(
                                         Intent(
                                             Intent.ACTION_VIEW,

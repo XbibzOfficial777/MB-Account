@@ -39,7 +39,7 @@ android {
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEY_PASSWORD")
-                enableV1Signing = true
+                enableV1Signing = false
                 enableV2Signing = true
                 enableV3Signing = true
                 enableV4Signing = true
@@ -64,6 +64,17 @@ android {
             isMinifyEnabled = false
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+        }
+    }
+
+    // Per-ABI APKs (armeabi-v7a, arm64-v8a, x86, x86_64) plus a universal
+    // APK that installs anywhere. The AAB stays a single bundle.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
         }
     }
 
@@ -100,6 +111,7 @@ android {
 
 kotlin {
     compilerOptions {
+        allWarningsAsErrors.set(true)
         optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
         optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
         optIn.add("androidx.compose.foundation.ExperimentalFoundationApi")
@@ -119,4 +131,26 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)
+}
+
+
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abi = output.filters
+                .firstOrNull {
+                    it.filterType ==
+                        com.android.build.api.variant.FilterConfiguration.FilterType.ABI
+                }
+                ?.identifier
+            val abiOffset = when (abi) {
+                "armeabi-v7a" -> 1
+                "arm64-v8a" -> 2
+                "x86" -> 3
+                "x86_64" -> 4
+                else -> 0 // universal
+            }
+            output.versionCode.set(appVersionCode * 10 + abiOffset)
+        }
+    }
 }

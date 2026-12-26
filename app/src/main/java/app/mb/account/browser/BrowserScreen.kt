@@ -99,6 +99,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import app.mb.account.data.ignoreFailure
 import app.mb.account.data.Account
 import app.mb.account.data.AppState
 import app.mb.account.data.Store
@@ -569,7 +570,7 @@ fun BrowserScreen(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                ui.error ?: "",
+                                ui.error.orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -861,7 +862,7 @@ fun BrowserScreen(
             },
             onDownloads = {
                 showMenu = false
-                runCatching {
+                ignoreFailure {
                     context.startActivity(
                         Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS),
                     )
@@ -966,7 +967,7 @@ private fun exitBrowser(
             live,
         )
     } else if (store.state.value.settings.clearCacheOnExit) {
-        session.liveWebViews().forEach { runCatching { it.clearCache(true) } }
+        session.liveWebViews().forEach { ignoreFailure { it.clearCache(true) } }
     }
     onExit()
 }
@@ -1111,7 +1112,7 @@ internal fun shareText(context: Context, title: String, url: String) {
         putExtra(Intent.EXTRA_SUBJECT, title)
         putExtra(Intent.EXTRA_TEXT, url)
     }
-    runCatching {
+    ignoreFailure {
         context.startActivity(Intent.createChooser(intent, null))
     }
 }
@@ -1125,7 +1126,7 @@ internal fun openExternalBrowser(context: Context, url: String) {
 }
 
 internal fun downloadUrl(context: Context, account: Account, url: String) {
-    runCatching {
+    ignoreFailure {
         val fileName = android.webkit.URLUtil.guessFileName(url, null, null)
         val request = android.app.DownloadManager.Request(Uri.parse(url))
             .setTitle(fileName)

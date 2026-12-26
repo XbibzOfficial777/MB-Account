@@ -148,8 +148,7 @@ cd MB-Account
 
 每次推送到 `main` 或推送 `vX.Y.Z` 标签，GitHub Actions 都会自动构建并
 发布：单元测试 → 发布构建（代码压缩 + 资源压缩 + **R8 全模式**，
-已签名）→ 签名验证 → 将 **APK + AAB + SHA-256 + 更新日志** 上传到
-GitHub Releases。
+已签名）→ 签名验证 → 将**分 ABI 的 APK（armeabi-v7a、arm64-v8a、x86、x86_64）+ 通用 APK + AAB + SHA-256 + 更新日志**上传到 GitHub Releases。签名使用 **V2 + V3 + V4** 方案（无 V1），构建保持**零警告**（`allWarningsAsErrors`）。
 
 签名密钥存放在 **GitHub Secrets** 中，绝不进入仓库。需要四个 Secret：
 

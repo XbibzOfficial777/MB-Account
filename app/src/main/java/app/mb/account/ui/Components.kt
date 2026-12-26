@@ -55,7 +55,7 @@ fun relativeTime(time: Long): String {
         diff < hour -> "${diff / minute} mnt lalu"
         diff < day -> "${diff / hour} jam lalu"
         diff < 7 * day -> "${diff / day} hari lalu"
-        else -> SimpleDateFormat("d MMM yyyy", Locale("id", "ID")).format(Date(time))
+        else -> SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag("id-ID")).format(Date(time))
     }
 }
 

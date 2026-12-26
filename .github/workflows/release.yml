@@ -96,12 +96,16 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease :app:bundleRelease --console=plain
 
-      - name: Verify signature & package
+      - name: Verify signatures & packages (per-ABI + universal)
         run: |
-          APK="$(find app/build/outputs/apk/release -name '*.apk' | head -1)"
-          echo "APK: $APK"
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | head -5
+          ls -lh app/build/outputs/apk/release/
+          for APK in app/build/outputs/apk/release/*.apk; do
+            echo "== $APK"
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK" \
+              | grep -E "Verified using|Number of signers"
+            "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" \
+              | grep -E "^package:|^native-code:" || true
+          done
 
       - name: Prepare release files
         id: files
@@ -109,11 +113,22 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p dist
-          APK="$(find app/build/outputs/apk/release -name '*.apk' | head -1)"
+          # Per-ABI APKs + universal APK, renamed for release.
+          for APK in app/build/outputs/apk/release/*.apk; do
+            NAME="$(basename "$APK")"
+            case "$NAME" in
+              *universal*) DEST="MB-Account-v${VERSION}-universal.apk" ;;
+              *arm64-v8a*) DEST="MB-Account-v${VERSION}-arm64-v8a.apk" ;;
+              *armeabi-v7a*) DEST="MB-Account-v${VERSION}-armeabi-v7a.apk" ;;
+              *x86_64*) DEST="MB-Account-v${VERSION}-x86_64.apk" ;;
+              *x86*) DEST="MB-Account-v${VERSION}-x86.apk" ;;
+              *) DEST="MB-Account-v${VERSION}.apk" ;;
+            esac
+            cp "$APK" "dist/$DEST"
+          done
           AAB="$(find app/build/outputs/bundle/release -name '*.aab' | head -1)"
-          cp "$APK" "dist/MB-Account-v${VERSION}.apk"
           cp "$AAB" "dist/MB-Account-v${VERSION}.aab"
-          cd dist && sha256sum "MB-Account-v${VERSION}.apk" "MB-Account-v${VERSION}.aab" > SHA256SUMS.txt
+          cd dist && sha256sum MB-Account-v${VERSION}*.apk "MB-Account-v${VERSION}.aab" > SHA256SUMS.txt
           ls -lh
 
       - name: Build changelog
@@ -137,7 +152,10 @@ jobs:
           {notes}
 
           ### Unduh
-          - **MB-Account-v{version}.apk** — install langsung di Android 8.0+
+          - **MB-Account-v{version}-universal.apk** — semua perangkat (paling aman)
+          - **MB-Account-v{version}-arm64-v8a.apk** — HP 64-bit (mayoritas)
+          - **MB-Account-v{version}-armeabi-v7a.apk** — HP 32-bit lama
+          - **MB-Account-v{version}-x86_64.apk** / **-x86.apk** — emulator
           - **MB-Account-v{version}.aab** — Android App Bundle
 
           | | |
@@ -172,6 +190,10 @@ jobs:
           make_latest: true
           fail_on_unmatched_files: true
           files: |
-            dist/MB-Account-v${{ steps.version.outputs.version }}.apk
+            dist/MB-Account-v${{ steps.version.outputs.version }}-universal.apk
+            dist/MB-Account-v${{ steps.version.outputs.version }}-arm64-v8a.apk
+            dist/MB-Account-v${{ steps.version.outputs.version }}-armeabi-v7a.apk
+            dist/MB-Account-v${{ steps.version.outputs.version }}-x86_64.apk
+            dist/MB-Account-v${{ steps.version.outputs.version }}-x86.apk
             dist/MB-Account-v${{ steps.version.outputs.version }}.aab
             dist/SHA256SUMS.txt

@@ -1,5 +1,6 @@
 package app.mb.account.browser
 
+import app.mb.account.data.ignoreFailure
 import android.content.Context
 import android.net.Uri
 import java.io.File
@@ -82,7 +83,7 @@ object AdBlocker {
         val downloaded = StringBuilder()
         var success = 0
         for (url in LIST_URLS) {
-            runCatching {
+            ignoreFailure {
                 val connection = URL(url).openConnection() as HttpURLConnection
                 connection.connectTimeout = 15_000
                 connection.readTimeout = 30_000
@@ -95,7 +96,7 @@ object AdBlocker {
         }
         if (success == 0 || downloaded.isEmpty()) return ruleCount
         val text = downloaded.toString()
-        runCatching {
+        ignoreFailure {
             File(context.filesDir, CACHE_FILE).writeText(text)
             File(context.filesDir, META_FILE)
                 .writeText(System.currentTimeMillis().toString())
@@ -107,7 +108,7 @@ object AdBlocker {
 
     private fun loadFromCache() {
         val context = appContext ?: return
-        runCatching {
+        ignoreFailure {
             val meta = File(context.filesDir, META_FILE)
             if (meta.exists()) {
                 updatedAt = meta.readText().trim().toLongOrNull() ?: 0L

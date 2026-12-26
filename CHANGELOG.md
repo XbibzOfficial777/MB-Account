@@ -27,4 +27,6 @@ versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
   seperti browser biasa, dengan pengaturan
   "Nonaktifkan Redirect ke App Secara Otomatis" untuk memblokirnya.
 - Splash screen animasi, Material 3 Expressive, transisi spring yang smooth.
-- Rilis otomatis via GitHub Actions: APK + AAB ter-signing, R8 full mode.
+- Rilis otomatis via GitHub Actions: APK per-ABI (armeabi-v7a, arm64-v8a,
+  x86, x86_64) + universal + AAB, ter-signing V2/V3/V4, R8 full mode,
+  build tanpa warning (warning = error).

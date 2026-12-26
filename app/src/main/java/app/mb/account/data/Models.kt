@@ -90,3 +90,12 @@ data class AppState(
 
 const val DEFAULT_HOME = "https://www.google.com"
 const val HISTORY_LIMIT_PER_ACCOUNT = 500
+
+/** Run [block], ignoring failures. For best-effort platform calls. */
+inline fun ignoreFailure(block: () -> Unit) {
+    try {
+        block()
+    } catch (_: Throwable) {
+        // Best effort only; the caller has a safe fallback state.
+    }
+}
