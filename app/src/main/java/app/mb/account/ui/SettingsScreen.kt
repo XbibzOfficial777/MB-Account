@@ -530,6 +530,12 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                     InfoRow("Developer", "Xbibz Official Technology ID")
                     InfoRow("Package", "app.mb.account")
+                    val crashFile = java.io.File(context.filesDir, "last-crash.txt")
+                    if (crashFile.exists()) {
+                        ActionRow("Salin log crash terakhir") {
+                            copyText(context, crashFile.readText())
+                        }
+                    }
                     InfoRow(
                         "Isolasi sesi",
                         if (Profiles.supported) "Aktif" else "WebView lama",

@@ -260,7 +260,7 @@ fun BrowserScreen(
             persistTabs()
         }
         session.onCloseTab = { tabId -> closeTab(tabId) }
-        session.onConsole = { consoleVersion++ }
+        session.onConsole = { if (showDevTools) consoleVersion++ }
         session.onFullscreen = { view, callback ->
             fullscreenView = view
             fullscreenCallback = callback

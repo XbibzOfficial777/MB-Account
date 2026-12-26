@@ -76,7 +76,6 @@ object AdBlocker {
 
     fun init(context: Context) {
         appContext = context.applicationContext
-        installServiceWorkerFilter()
         scope.launch {
             loadFromCache()
             val age = System.currentTimeMillis() - updatedAt
@@ -244,6 +243,15 @@ object AdBlocker {
  * Also filter requests made by service workers, not just pages.
  * Installed once; honours [AdBlocker.enabled] at request time.
  */
+private var serviceWorkerFilterInstalled = false
+
+/** Call after the first WebView exists; safe to call repeatedly. */
+fun ensureServiceWorkerFilter() {
+    if (serviceWorkerFilterInstalled) return
+    serviceWorkerFilterInstalled = true
+    installServiceWorkerFilter()
+}
+
 private fun installServiceWorkerFilter() {
     if (!androidx.webkit.WebViewFeature.isFeatureSupported(
             androidx.webkit.WebViewFeature.SERVICE_WORKER_BASIC_USAGE,
@@ -258,6 +266,7 @@ private fun installServiceWorkerFilter() {
                     override fun shouldInterceptRequest(
                         request: android.webkit.WebResourceRequest,
                     ): android.webkit.WebResourceResponse? {
+                        return runCatching {
                         if (AdBlocker.enabled &&
                             AdBlocker.shouldBlock(
                                 request.url,
@@ -271,7 +280,8 @@ private fun installServiceWorkerFilter() {
                                 java.io.ByteArrayInputStream(ByteArray(0)),
                             )
                         }
-                        return null
+                        null
+                        }.getOrNull()
                     }
                 },
             )

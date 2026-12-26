@@ -4,6 +4,15 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.8] - 2026-12-26
+
+### Diperbaiki
+
+- Force close saat membuka akun: pemulihan crash render process WebView,
+  filter service worker dipasang setelah WebView pertama dan dijaga penuh,
+  callback console tidak lagi memicu recomposition saat DevTools tertutup.
+- Log crash terakhir tersimpan dan bisa disalin dari Pengaturan > Tentang.
+
 ## [1.0.7] - 2026-12-26
 
 ### Diperbaiki

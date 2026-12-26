@@ -67,6 +67,17 @@ import app.mb.account.ui.SplashScreen
 class MbApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Keep the last crash on device so it can be reported from
+        // Settings > Tentang instead of vanishing with the process.
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                java.io.File(filesDir, "last-crash.txt").writeText(
+                    android.util.Log.getStackTraceString(error),
+                )
+            }
+            previous?.uncaughtException(thread, error)
+        }
         app.mb.account.browser.AdBlocker.init(this)
     }
 }

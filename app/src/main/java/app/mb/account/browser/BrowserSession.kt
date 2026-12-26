@@ -118,6 +118,7 @@ class BrowserSession(
         }
         val settings = settingsProvider()
         val webView = WebView(activity)
+        ensureServiceWorkerFilter()
         Profiles.attach(webView, account)
         val entry = Entry(
             tabId = tab.id,
@@ -237,6 +238,17 @@ class BrowserSession(
                     )
                 }
                 return null
+            }
+
+            override fun onRenderProcessGone(
+                view: WebView,
+                detail: android.webkit.RenderProcessGoneDetail,
+            ): Boolean {
+                // Renderer died (heavy page / OOM): recover instead of
+                // force-closing the whole app.
+                destroyTab(entry.tabId)
+                onCloseTab?.invoke(entry.tabId)
+                return true
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
@@ -446,26 +458,6 @@ class BrowserSession(
             download(activity, url, userAgent, contentDisposition, mimeType)
         }
 
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_CLIENT_BASIC_USAGE)) {
-            ignoreFailure {
-                androidx.webkit.WebViewCompat.setWebViewRenderProcessClient(
-                    webView,
-                    object : androidx.webkit.WebViewRenderProcessClient() {
-                        override fun onRenderProcessUnresponsive(
-                            view: WebView,
-                            renderer: androidx.webkit.WebViewRenderProcess?,
-                        ) {
-                            renderer?.terminate()
-                        }
-
-                        override fun onRenderProcessResponsive(
-                            view: WebView,
-                            renderer: androidx.webkit.WebViewRenderProcess?,
-                        ) = Unit
-                    },
-                )
-            }
-        }
         webView.isNestedScrollingEnabled = true
         webView.isLongClickable = true
         webView.isHapticFeedbackEnabled = true
