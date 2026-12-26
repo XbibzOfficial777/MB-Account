@@ -37,4 +37,4 @@ jobs:
           "$SDKMANAGER" "platforms;android-37.1" "build-tools;37.0.0" "platform-tools"
 
       - name: Unit tests + debug build
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain

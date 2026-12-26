@@ -61,7 +61,7 @@ jobs:
           echo "Building MB Account v$VERSION ($CODE)"
 
       - name: Unit tests
-        run: ./gradlew :app:testReleaseUnitTest --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --console=plain
 
       - name: Check signing secrets
         env:
@@ -94,7 +94,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
+        run: ./gradlew :app:assembleRelease :app:bundleRelease --console=plain
 
       - name: Verify signature & package
         run: |
