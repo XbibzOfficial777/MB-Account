@@ -46,19 +46,29 @@ object CookieParser {
     fun toHeader(cookies: List<ParsedCookie>): String =
         cookies.joinToString("; ") { "${it.name}=${it.rawValue}" }
 
-    /** JSON export: `[{"name": "...", "value": "..."}, ...]` */
+    /** JSON export with proper string escaping. */
     fun toJson(cookies: List<ParsedCookie>, domain: String): String {
-        val array = org.json.JSONArray()
-        cookies.forEach { cookie ->
-            array.put(
-                org.json.JSONObject()
-                    .put("name", cookie.name)
-                    .put("value", cookie.value)
-                    .put("domain", domain)
-                    .put("path", "/"),
-            )
+        fun esc(value: String): String = buildString {
+            for (ch in value) {
+                when (ch) {
+                    '\\' -> append("\\\\")
+                    '"' -> append("\\\"")
+                    '\n' -> append("\\n")
+                    '\r' -> append("\\r")
+                    '\t' -> append("\\t")
+                    else -> append(ch)
+                }
+            }
         }
-        return array.toString(2)
+        return cookies.joinToString(
+            separator = ",\n",
+            prefix = "[\n",
+            postfix = "\n]",
+        ) { cookie ->
+            "  {\"name\": \"${esc(cookie.name)}\", " +
+                "\"value\": \"${esc(cookie.value)}\", " +
+                "\"domain\": \"${esc(domain)}\", \"path\": \"/\"}"
+        }
     }
 
     private fun splitOutsideQuotes(header: String): List<String> {
