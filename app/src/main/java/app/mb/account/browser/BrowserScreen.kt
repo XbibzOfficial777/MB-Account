@@ -180,8 +180,7 @@ fun BrowserScreen(
     var confirmClearData by remember { mutableStateOf(false) }
     var consoleVersion by remember { mutableIntStateOf(0) }
     var pullDistance by remember { mutableFloatStateOf(0f) }
-    var pullStartY by remember { mutableFloatStateOf(0f) }
-    var pulling by remember { mutableStateOf(false) }
+    val pullGesture = remember { PullRefreshGesture() }
     var dialogRequest by remember { mutableStateOf<WebRequest?>(null) }
     var fullscreenView by remember { mutableStateOf<View?>(null) }
     var fullscreenCallback by remember {
@@ -281,34 +280,77 @@ fun BrowserScreen(
         session.onCloseTab = { tabId -> closeTab(tabId) }
         session.onConsole = { if (showDevTools) consoleVersion++ }
         session.onPullTouch = { webView, event ->
+            // Pull-to-refresh only at the true top of the page.
+            // canScrollVertically(-1) is the correct check: a WebView
+            // scrolls internally, so scrollY stays 0 deep in a page
+            // and the old check refreshed on any downward drag.
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
-                    pullStartY = event.y
-                    pulling = false
+                    val canScrollUp = webView.canScrollVertically(-1)
+                    pullGesture.onDown(
+                        event.rawX,
+                        event.rawY,
+                        canScrollUp = canScrollUp,
+                        probeInnerScroll = !canScrollUp,
+                    )
                     pullDistance = 0f
+                    if (!canScrollUp) {
+                        // Inner scroll containers (div overflow) are
+                        // invisible to canScrollVertically. Ask the
+                        // page whether the element under the finger
+                        // can still scroll up; until it answers the
+                        // drag is not consumed, so inner scrolling
+                        // stays seamless.
+                        @Suppress("DEPRECATION")
+                        val scale = webView.scale.takeIf { it > 0f } ?: 1f
+                        val cssX = event.x / scale
+                        val cssY = event.y / scale
+                        webView.evaluateJavascript(
+                            "(function(){try{" +
+                                "var se=document.scrollingElement;" +
+                                "if(se&&se.scrollTop>0)return '1';" +
+                                "var el=document.elementFromPoint($cssX,$cssY);" +
+                                "while(el){if(el.scrollTop>0&&" +
+                                "el.scrollHeight>el.clientHeight)return '1';" +
+                                "el=el.parentElement}" +
+                                "return '0'}catch(e){return '0'}})()",
+                        ) { result ->
+                            pullGesture.onProbeResult(result == "\"1\"")
+                            pullDistance = pullGesture.pullDistance
+                        }
+                    }
                     false
                 }
                 android.view.MotionEvent.ACTION_MOVE -> {
-                    val dy = event.y - pullStartY
-                    if (webView.scrollY <= 0 && dy > 24f) {
-                        pulling = true
-                        pullDistance = (dy - 24f).coerceAtMost(320f)
-                        true
-                    } else {
-                        if (pulling && dy <= 0f) {
-                            pulling = false
-                            pullDistance = 0f
-                        }
+                    if (event.pointerCount > 1) {
+                        pullGesture.cancel()
+                        pullDistance = 0f
                         false
+                    } else {
+                        val consumed = pullGesture.onMove(
+                            event.rawX,
+                            event.rawY,
+                            canScrollUp = webView.canScrollVertically(-1),
+                        )
+                        pullDistance = pullGesture.pullDistance
+                        consumed
                     }
                 }
-                android.view.MotionEvent.ACTION_UP,
-                android.view.MotionEvent.ACTION_CANCEL -> {
-                    val shouldRefresh = pulling && pullDistance > 170f
-                    pulling = false
+                android.view.MotionEvent.ACTION_POINTER_DOWN -> {
+                    pullGesture.cancel()
+                    pullDistance = 0f
+                    false
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    val shouldRefresh = pullGesture.onUp()
                     pullDistance = 0f
                     if (shouldRefresh) webView.reload()
                     shouldRefresh
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    pullGesture.cancel()
+                    pullDistance = 0f
+                    false
                 }
                 else -> false
             }
