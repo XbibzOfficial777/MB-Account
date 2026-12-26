@@ -514,18 +514,6 @@ class BrowserSession(
             cookies.setAcceptCookie(settings.cookies)
             cookies.setAcceptThirdPartyCookies(webView, settings.thirdPartyCookies)
         }
-        // Privacy: do not leak the app package in X-Requested-With.
-        if (WebViewFeature.isFeatureSupported(
-                WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST,
-            )
-        ) {
-            ignoreFailure {
-                WebSettingsCompat.setRequestedWithHeaderAllowList(
-                    web,
-                    emptySet(),
-                )
-            }
-        }
         // Darken web content with the app theme when the site has no dark mode.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             ignoreFailure {
