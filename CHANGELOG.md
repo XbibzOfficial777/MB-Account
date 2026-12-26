@@ -4,6 +4,24 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.5.3] - 2026-12-26
+
+### Diperbaiki
+
+- **Isolasi sesi tidak lagi bocor diam-diam**: bila System WebView tidak
+  mendukung multi-profile, app menampilkan peringatan bahwa semua akun
+  berbagi cookie & storage, dan "hapus data" satu akun tidak lagi
+  menghapus cookie semua akun. Hapus data semua akun tetap bekerja.
+- **Multi-select tidak lagi basi lintas filter**: akun yang tersembunyi
+  pencarian/filter tag otomatis keluar dari seleksi, jadi hapus/clear
+  batch tidak menyentuh akun yang tidak terlihat. "Pilih semua"
+  membandingkan set akun, bukan jumlah.
+- **Adblock**: unduhan daftar filter bersifat all-or-nothing dan status
+  HTTP dicek, jadi unduhan parsial tidak lagi menimpa cache lengkap dan
+  mengunci retry 7 hari dengan pemblokiran yang melemah diam-diam.
+- Impor ekstensi `.xpi` langsung terpasang dengan normalisasi path
+  (sudah ikut di APK 1.5.2, baru tercatat di changelog ini).
+
 ## [1.5.2] - 2026-12-26
 
 ### Diperbaiki

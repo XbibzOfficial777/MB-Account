@@ -106,13 +106,22 @@ object AdBlocker {
                 connection.connectTimeout = 15_000
                 connection.readTimeout = 30_000
                 connection.setRequestProperty("User-Agent", "MB-Account-Adblock")
+                // Error pages are not filter lists; count them as failures
+                // so a partial download never replaces a good cache.
+                check(connection.responseCode in 200..299) {
+                    "HTTP ${connection.responseCode} for $url"
+                }
                 connection.inputStream.bufferedReader().use { reader ->
                     downloaded.append(reader.readText()).append('\n')
                 }
                 success++
             }
         }
-        if (success == 0 || downloaded.isEmpty()) return ruleCount
+        // All-or-nothing: a partial download (e.g. easylist.to down while
+        // GitHub raw works) must not overwrite the complete cached lists
+        // nor refresh the meta timestamp, which would lock out the retry
+        // for MAX_AGE_MS (7 days) with silently weakened blocking.
+        if (success < LIST_URLS.size || downloaded.isEmpty()) return ruleCount
         val text = downloaded.toString()
         ignoreFailure {
             File(context.filesDir, CACHE_FILE).writeText(text)
