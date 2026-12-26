@@ -4,6 +4,17 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.5.4] - 2026-12-26
+
+### Diperbaiki
+
+- **Pull-to-refresh tidak lagi mencegat scroll halaman**: sebelumnya
+  tarikan ke bawah di posisi mana pun dianggap pull-to-refresh, halaman
+  reload dan kembali ke atas. Sekarang refresh hanya aktif bila halaman
+  benar-benar di paling atas dan tidak ada area scroll di dalam halaman
+  yang masih bisa digeser; scroll normal ke bawah halaman tidak
+  terganggu.
+
 ## [1.5.3] - 2026-12-26
 
 ### Diperbaiki
