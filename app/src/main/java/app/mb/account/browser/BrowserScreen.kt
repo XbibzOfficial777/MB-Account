@@ -375,7 +375,6 @@ fun BrowserScreen(
     }
 
     LaunchedEffect(fullscreenView) {
-        val activity = context as Activity
         activity.requestedOrientation = if (fullscreenView != null) {
             android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         } else {

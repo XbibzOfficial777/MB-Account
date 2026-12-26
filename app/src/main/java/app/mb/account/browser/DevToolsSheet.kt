@@ -192,10 +192,42 @@ private fun ConsoleTab(
                 keyboardActions = KeyboardActions(
                     onSend = {
                         val code = input.trim()
-                        if (code.isNotEmpty() && webView != null) {
+                        if (code.isNotEmpty()) {
                             results.add("> $code")
-                            webView.evaluateJavascript(code) { value ->
-                                results.add(value ?: "undefined")
+                            when (code.lowercase()) {
+                                "help" -> results.add(
+                                    "Perintah: help, clear, cookies, ua, " +
+                                        "url, title, reload — atau JavaScript apa pun",
+                                )
+                                "clear" -> results.clear()
+                                "cookies" -> results.add(
+                                    "Buka tab Cookies di atas",
+                                )
+                                "ua" -> results.add(
+                                    webView?.settings?.userAgentString ?: "-",
+                                )
+                                "url" -> results.add(webView?.url ?: "-")
+                                "title" -> results.add(webView?.title ?: "-")
+                                "reload" -> webView?.reload()
+                                else -> webView?.evaluateJavascript(
+                                    "(function(){try{var r=eval(" +
+                                        org.json.JSONObject.quote(code) +
+                                        ");return r===undefined?'undefined':" +
+                                        "(typeof r==='object'?" +
+                                        "JSON.stringify(r,null,2):String(r))}" +
+                                        "catch(e){return 'Error: '+e.message}})()",
+                                ) { value ->
+                                    results.add(
+                                        value
+                                            ?.let {
+                                                runCatching {
+                                                    org.json.JSONArray("[$it]")
+                                                        .optString(0, it)
+                                                }.getOrDefault(it)
+                                            }
+                                            ?: "undefined",
+                                    )
+                                }
                             }
                             input = ""
                         }
