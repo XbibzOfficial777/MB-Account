@@ -68,6 +68,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -495,12 +496,15 @@ fun BrowserScreen(
                 )
             }
 
-            // Web content
-            Box(
-                Modifier
+            // Web content, with pull-to-refresh like Chrome/Brave.
+            PullToRefreshBox(
+                isRefreshing = ui.loading,
+                onRefresh = { activeWebView()?.reload() },
+                modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
+            Box(Modifier.fillMaxSize()) {
                 key(activeTab.id) {
                 AndroidView(
                     factory = { ctx ->
@@ -637,6 +641,8 @@ fun BrowserScreen(
                         }
                     }
                 }
+            }
+
             }
 
             // Find in page

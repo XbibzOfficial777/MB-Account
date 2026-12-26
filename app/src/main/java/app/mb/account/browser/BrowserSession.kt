@@ -422,6 +422,7 @@ class BrowserSession(
             download(activity, url, userAgent, contentDisposition, mimeType)
         }
 
+        webView.isNestedScrollingEnabled = true
         webView.isLongClickable = true
         webView.isHapticFeedbackEnabled = true
     }

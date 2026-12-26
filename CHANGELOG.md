@@ -4,6 +4,13 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.2] - 2026-12-26
+
+### Ditambahkan
+
+- Pull-to-refresh di browser: tarik halaman ke bawah untuk memuat ulang,
+  seperti Chrome/Brave.
+
 ## [1.0.1] - 2026-12-26
 
 ### Diperbaiki
