@@ -153,7 +153,17 @@ fun BrowserScreen(
         )
     }
     val uiStates = remember(account.id) { mutableStateMapOf<String, TabUiState>() }
-    val activeTab = tabs.firstOrNull { it.id == activeTabId } ?: tabs.first()
+    val activeTab = tabs.firstOrNull { it.id == activeTabId }
+        ?: tabs.firstOrNull()
+        ?: TabItem(accountId = account.id, url = account.startUrl)
+
+    LaunchedEffect(tabs.size) {
+        if (tabs.isEmpty()) {
+            val tab = TabItem(accountId = account.id, url = account.startUrl)
+            tabs.add(tab)
+            activeTabId = tab.id
+        }
+    }
     val ui = uiStates[activeTab.id]
         ?: session.entry(activeTab.id)?.state
         ?: TabUiState(url = activeTab.url, title = activeTab.title)

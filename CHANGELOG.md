@@ -4,6 +4,13 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.5.2] - 2026-12-26
+
+### Diperbaiki
+
+- Crash `NoSuchElementException: List is empty` saat daftar tab kosong
+  sesaat: tab baru dibuat otomatis, tidak lagi force close.
+
 ## [1.5.1] - 2026-12-26
 
 ### Diperbaiki
