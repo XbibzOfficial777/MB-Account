@@ -69,6 +69,7 @@ import app.mb.account.data.AppState
 import app.mb.account.data.SearchEngine
 import app.mb.account.data.Store
 import app.mb.account.data.ThemeMode
+import app.mb.account.data.UserAgentMode
 import app.mb.account.data.UrlResolver
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -251,6 +252,71 @@ fun SettingsScreen(
             }
             SwitchRow("Mode desktop", settings.desktopDefault) { value ->
                 store.updateSettings { it.copy(desktopDefault = value) }
+            }
+            Text(
+                "User Agent",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+            )
+            UserAgentMode.entries.forEach { mode ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            store.updateSettings { it.copy(userAgentMode = mode) }
+                        }
+                        .padding(vertical = 4.dp),
+                ) {
+                    RadioButton(
+                        selected = settings.userAgentMode == mode,
+                        onClick = {
+                            store.updateSettings { it.copy(userAgentMode = mode) }
+                        },
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(mode.label, style = MaterialTheme.typography.bodyLarge)
+                    if (settings.userAgentMode == mode) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+            if (settings.userAgentMode == UserAgentMode.CUSTOM) {
+                var customUa by remember(settings.customUserAgent) {
+                    mutableStateOf(settings.customUserAgent)
+                }
+                OutlinedTextField(
+                    value = customUa,
+                    onValueChange = { customUa = it },
+                    label = { Text("User Agent custom") },
+                    placeholder = { Text("Mozilla/5.0 ...") },
+                    shape = RoundedCornerShape(16.dp),
+                    trailingIcon = {
+                        if (customUa != settings.customUserAgent) {
+                            TextButton(
+                                onClick = {
+                                    store.updateSettings {
+                                        it.copy(customUserAgent = customUa.trim())
+                                    }
+                                    Toast.makeText(
+                                        context,
+                                        "User Agent disimpan",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
+                            ) { Text("Simpan") }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                )
             }
             SwitchRow("Gelapkan situs", settings.forceDarkWeb) { value ->
                 store.updateSettings { it.copy(forceDarkWeb = value) }

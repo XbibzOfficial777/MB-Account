@@ -173,12 +173,33 @@ object AdBlocker {
         return selector.first() in ".#["
     }
 
-    /** True when [uri] is an ad/tracker request that should be blocked. */
-    fun shouldBlock(uri: Uri, isMainFrame: Boolean): Boolean {
+    /**
+     * True when [uri] is an ad/tracker request that should be blocked.
+     * First-party assets (same site as [pageUrl]) are never blocked:
+     * filter lists occasionally match a site's own CSS/JS/font hosts,
+     * which breaks rendering instead of removing ads.
+     */
+    fun shouldBlock(uri: Uri, isMainFrame: Boolean, pageUrl: String? = null): Boolean {
         if (isMainFrame) return false
         val host = uri.host?.lowercase() ?: return false
+        val pageHost = pageUrl?.let { Uri.parse(it).host?.lowercase() }
+        if (pageHost != null && registrableDomain(host) == registrableDomain(pageHost)) {
+            return false
+        }
         if (matchesAny(host, allowedDomains)) return false
         return matchesAny(host, blockedDomains)
+    }
+
+    private fun registrableDomain(host: String): String {
+        val parts = host.split('.')
+        if (parts.size <= 2) return host
+        // Common two-level public suffixes (co.id, com.au, ...).
+        val twoLevel = setOf("co", "com", "org", "net", "ac", "go", "or", "sch")
+        return if (parts[parts.size - 2] in twoLevel && parts.last().length == 2) {
+            parts.takeLast(3).joinToString(".")
+        } else {
+            parts.takeLast(2).joinToString(".")
+        }
     }
 
     private fun matchesAny(host: String, domains: Set<String>): Boolean {

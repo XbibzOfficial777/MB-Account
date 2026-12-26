@@ -263,6 +263,8 @@ class Store(context: Context) {
                 .put("cookies", s.cookies)
                 .put("thirdPartyCookies", s.thirdPartyCookies)
                 .put("desktopDefault", s.desktopDefault)
+                .put("userAgentMode", s.userAgentMode.name)
+                .put("customUserAgent", s.customUserAgent)
                 .put("forceDarkWeb", s.forceDarkWeb)
                 .put("adBlock", s.adBlock)
                 .put("disableAutoAppRedirect", s.disableAutoAppRedirect)
@@ -341,6 +343,8 @@ class Store(context: Context) {
                 cookies = so.optBoolean("cookies", true),
                 thirdPartyCookies = so.optBoolean("thirdPartyCookies", false),
                 desktopDefault = so.optBoolean("desktopDefault", false),
+                userAgentMode = enumOr(so.optString("userAgentMode"), UserAgentMode.DEFAULT),
+                customUserAgent = so.optString("customUserAgent"),
                 forceDarkWeb = so.optBoolean("forceDarkWeb", true),
                 adBlock = so.optBoolean("adBlock", so.optBoolean("blockTrackers", true)),
                 disableAutoAppRedirect = so.optBoolean("disableAutoAppRedirect", false),

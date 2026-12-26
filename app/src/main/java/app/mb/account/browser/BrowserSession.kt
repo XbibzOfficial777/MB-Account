@@ -218,7 +218,7 @@ class BrowserSession(
                 request: WebResourceRequest,
             ): WebResourceResponse? {
                 if (settingsProvider().adBlock &&
-                    AdBlocker.shouldBlock(request.url, request.isForMainFrame)
+                    AdBlocker.shouldBlock(request.url, request.isForMainFrame, view.url)
                 ) {
                     return WebResourceResponse(
                         "text/plain",
@@ -447,7 +447,12 @@ class BrowserSession(
         web.javaScriptCanOpenWindowsAutomatically = true
         web.allowFileAccess = false
         web.allowContentAccess = true
-        web.userAgentString = if (desktop) DESKTOP_UA else null
+        web.userAgentString = when {
+            desktop -> DESKTOP_UA
+            settings.userAgentMode == app.mb.account.data.UserAgentMode.CUSTOM ->
+                settings.customUserAgent.trim().ifBlank { null }
+            else -> settings.userAgentMode.userAgent
+        }
 
         ignoreFailure {
             val cookies = Profiles.cookieManager(account)

@@ -4,6 +4,19 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.3] - 2026-12-26
+
+### Ditambahkan
+
+- User Agent bisa diganti di Pengaturan: 5 preset siap pakai
+  (iPhone iOS 18, Android, Mozilla Firefox, Brave, Microsoft Edge)
+  plus kolom Custom.
+
+### Diperbaiki
+
+- Adblock tidak lagi memblokir aset first-party situs yang sedang dibuka,
+  yang sebelumnya bisa membuat halaman tidak ter-render dengan benar.
+
 ## [1.0.2] - 2026-12-26
 
 ### Ditambahkan

@@ -56,6 +56,38 @@ enum class SearchEngine(val label: String, val queryUrl: String) {
     BRAVE("Brave", "https://search.brave.com/search?q="),
 }
 
+enum class UserAgentMode(val label: String, val userAgent: String?) {
+    DEFAULT("Default", null),
+    IPHONE(
+        "iPhone (iOS 18)",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) " +
+            "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 " +
+            "Mobile/15E148 Safari/604.1",
+    ),
+    ANDROID(
+        "Android",
+        "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+    ),
+    MOZILLA(
+        "Mozilla Firefox",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) " +
+            "Gecko/20100101 Firefox/133.0",
+    ),
+    BRAVE(
+        "Brave",
+        "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+    ),
+    MICROSOFT(
+        "Microsoft Edge",
+        "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 " +
+            "EdgA/131.0.0.0",
+    ),
+    CUSTOM("Custom", null),
+}
+
 data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
@@ -65,6 +97,8 @@ data class Settings(
     val cookies: Boolean = true,
     val thirdPartyCookies: Boolean = false,
     val desktopDefault: Boolean = false,
+    val userAgentMode: UserAgentMode = UserAgentMode.DEFAULT,
+    val customUserAgent: String = "",
     val forceDarkWeb: Boolean = true,
     /** Adblock with uBlock Origin filter lists, on by default. */
     val adBlock: Boolean = true,
