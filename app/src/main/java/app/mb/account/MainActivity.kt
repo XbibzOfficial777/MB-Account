@@ -59,6 +59,7 @@ import app.mb.account.ui.AccountsScreen
 import app.mb.account.ui.AppLock
 import app.mb.account.ui.MbTheme
 import app.mb.account.data.UpdateInfo
+import app.mb.account.data.ignoreFailure
 import app.mb.account.data.Updater
 import app.mb.account.ui.SettingsScreen
 import app.mb.account.ui.UpdateDialog
@@ -71,7 +72,7 @@ class MbApplication : Application() {
         // Settings > Tentang instead of vanishing with the process.
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching {
+            ignoreFailure {
                 java.io.File(filesDir, "last-crash.txt").writeText(
                     android.util.Log.getStackTraceString(error),
                 )

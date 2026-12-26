@@ -201,6 +201,16 @@ object AdBlocker {
      * which breaks rendering instead of removing ads.
      */
     fun shouldBlock(uri: Uri, isMainFrame: Boolean, pageUrl: String? = null): Boolean {
+        // Adblock must never crash the browser, whatever a site sends.
+        return runCatching { shouldBlockInternal(uri, isMainFrame, pageUrl) }
+            .getOrDefault(false)
+    }
+
+    private fun shouldBlockInternal(
+        uri: Uri,
+        isMainFrame: Boolean,
+        pageUrl: String?,
+    ): Boolean {
         if (isMainFrame) return false
         val host = uri.host?.lowercase() ?: return false
         val pageHost = pageUrl?.let { Uri.parse(it).host?.lowercase() }
@@ -271,7 +281,7 @@ private fun installServiceWorkerFilter() {
                             AdBlocker.shouldBlock(
                                 request.url,
                                 request.isForMainFrame,
-                                request.requestHeaders["Referer"],
+                                request.requestHeaders?.get("Referer"),
                             )
                         ) {
                             return android.webkit.WebResourceResponse(

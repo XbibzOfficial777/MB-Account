@@ -228,6 +228,13 @@ class BrowserSession(
                 view: WebView,
                 request: WebResourceRequest,
             ): WebResourceResponse? {
+                return runCatching { interceptRequest(view, request) }.getOrNull()
+            }
+
+            private fun interceptRequest(
+                view: WebView,
+                request: WebResourceRequest,
+            ): WebResourceResponse? {
                 if (settingsProvider().adBlock &&
                     AdBlocker.shouldBlock(request.url, request.isForMainFrame, view.url)
                 ) {
