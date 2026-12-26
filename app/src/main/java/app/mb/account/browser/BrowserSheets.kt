@@ -88,7 +88,7 @@ internal fun SheetContainer(
 ) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
-        confirmValueChange = { it != SheetValue.PartiallyExpanded },
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
     ModalBottomSheet(
         onDismissRequest = onDismiss,

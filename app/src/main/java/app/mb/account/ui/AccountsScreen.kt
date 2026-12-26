@@ -1,5 +1,6 @@
 package app.mb.account.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -145,6 +146,8 @@ fun AccountsScreen(
         sorted
     }
     val selecting = selected.isNotEmpty()
+
+    BackHandler(enabled = selecting) { selected = emptySet() }
 
     fun notify(message: String) {
         scope.launch {

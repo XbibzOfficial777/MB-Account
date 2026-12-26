@@ -4,6 +4,17 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.1] - 2026-12-26
+
+### Diperbaiki
+
+- Bottom sheet (tambah/edit akun, tab, menu browser, bookmark/riwayat,
+  ganti akun) tidak muncul: state sheet sekarang memakai `enabledValues`
+  Hidden+Expanded sesuai API Material 3 terbaru.
+- Tombol back di Pengaturan sekarang kembali ke layar sebelumnya,
+  bukan keluar aplikasi. Back saat mode seleksi akun membatalkan seleksi.
+- Header Pengaturan tidak lagi tertutup status bar.
+
 ## [1.0.0] - 2026-12-26
 
 ### Ditambahkan
