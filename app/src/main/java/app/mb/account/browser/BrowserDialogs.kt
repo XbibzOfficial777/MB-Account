@@ -9,6 +9,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,10 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.unit.dp
 import app.mb.account.data.UrlResolver
 
@@ -101,7 +99,7 @@ internal fun WebRequestDialog(
 
         is WebRequest.HttpAuth -> {
             var username by remember { mutableStateOf("") }
-            var password by remember { mutableStateOf("") }
+            val passwordState = rememberTextFieldState()
             AlertDialog(
                 onDismissRequest = {
                     request.handler.cancel()
@@ -125,12 +123,9 @@ internal fun WebRequestDialog(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = password,
-                            onValueChange = { password = it },
+                        OutlinedSecureTextField(
+                            state = passwordState,
                             label = { Text("Kata sandi") },
-                            singleLine = true,
-                            visualTransformation = PasswordMaskTransformation,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -139,7 +134,7 @@ internal fun WebRequestDialog(
                 confirmButton = {
                     Button(
                         onClick = {
-                            request.handler.proceed(username, password)
+                            request.handler.proceed(username, passwordState.text.toString())
                             onDismiss()
                         },
                         enabled = username.isNotEmpty(),
@@ -208,10 +203,3 @@ internal fun WebRequestDialog(
     }
 }
 
-/** Masks password input with bullets, keeping cursor mapping 1:1. */
-private val PasswordMaskTransformation = VisualTransformation { text ->
-    TransformedText(
-        AnnotatedString("•".repeat(text.text.length)),
-        OffsetMapping.Identity,
-    )
-}
