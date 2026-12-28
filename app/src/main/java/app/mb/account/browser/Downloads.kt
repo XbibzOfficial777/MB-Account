@@ -10,6 +10,7 @@ import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import android.webkit.URLUtil
 import androidx.core.content.FileProvider
+import app.mb.account.data.ignoreFailure
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -289,7 +290,7 @@ object Downloads {
         cancel(context, item)
         if (deleteFile) {
             if (item.contentUri.isNotBlank()) {
-                runCatching {
+                ignoreFailure {
                     context.contentResolver.delete(Uri.parse(item.contentUri), null, null)
                 }
             }
@@ -370,7 +371,7 @@ object Downloads {
 
     private fun persist() {
         val context = appContext ?: return
-        runCatching {
+        ignoreFailure {
             val array = JSONArray()
             _items.value.forEach { item ->
                 array.put(
