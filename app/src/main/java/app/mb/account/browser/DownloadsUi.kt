@@ -66,6 +66,7 @@ fun DownloadsSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
+            initialValue = androidx.compose.material3.SheetValue.Hidden,
             enabledValues = setOf(
                 androidx.compose.material3.SheetValue.Hidden,
                 androidx.compose.material3.SheetValue.Expanded,
