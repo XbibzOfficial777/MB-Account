@@ -175,6 +175,7 @@ fun BrowserScreen(
     var showTabs by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showLibrary by remember { mutableStateOf<Int?>(null) } // 0 bookmark, 1 history
+    var showDownloads by remember { mutableStateOf(false) }
     var showSwitcher by remember { mutableStateOf(false) }
     var showDevTools by remember { mutableStateOf(false) }
     var confirmClearData by remember { mutableStateOf(false) }
@@ -463,7 +464,7 @@ fun BrowserScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().imePadding()) {
             // Omnibox
             Surface(
                 color = MaterialTheme.colorScheme.surface,
@@ -1017,11 +1018,7 @@ fun BrowserScreen(
             },
             onDownloads = {
                 showMenu = false
-                ignoreFailure {
-                    context.startActivity(
-                        Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS),
-                    )
-                }
+                showDownloads = true
             },
             onClearCache = {
                 showMenu = false
@@ -1049,6 +1046,10 @@ fun BrowserScreen(
                 exitBrowser(account, store, session, onExit)
             },
         )
+    }
+
+    if (showDownloads) {
+        DownloadsSheet(onDismiss = { showDownloads = false })
     }
 
     showLibrary?.let { initialTab ->
@@ -1340,23 +1341,15 @@ internal fun openExternalBrowser(context: Context, url: String) {
 }
 
 internal fun downloadUrl(context: Context, account: Account, url: String) {
-    ignoreFailure {
-        val fileName = android.webkit.URLUtil.guessFileName(url, null, null)
-        val request = android.app.DownloadManager.Request(Uri.parse(url))
-            .setTitle(fileName)
-            .setNotificationVisibility(
-                android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED,
-            )
-            .setDestinationInExternalPublicDir(
-                android.os.Environment.DIRECTORY_DOWNLOADS,
-                fileName,
-            )
-        Profiles.cookieManager(account).getCookie(url)?.let {
-            request.addRequestHeader("Cookie", it)
-        }
-        val manager =
-            context.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
-        manager.enqueue(request)
-        Toast.makeText(context, fileName, Toast.LENGTH_SHORT).show()
-    }
+    val item = Downloads.enqueue(
+        context = context,
+        url = url,
+        userAgent = null,
+        contentDisposition = null,
+        mimeType = null,
+        cookie = Profiles.cookieManager(account).getCookie(url),
+        accountName = account.name,
+    )
+    Toast.makeText(context, "Mengunduh ${item.fileName}", Toast.LENGTH_SHORT)
+        .show()
 }

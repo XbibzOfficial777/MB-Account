@@ -4,6 +4,21 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.6.0] - 2026-12-29
+
+### Ditambahkan
+
+- **Downloader + pengelola unduhan** di dalam app: unduh file/app dari
+  WebView dengan cookie + User-Agent akun aktif, jeda/lanjut (Range),
+  progres + kecepatan + ETA, batal, ulangi, cari, buka, bagikan, hapus,
+  bersihkan daftar. File selesai masuk `Downloads/MB Account`.
+  Daftar unduhan tersimpan dan tetap ada setelah app ditutup.
+
+### Diperbaiki
+
+- Responsif keyboard: toolbar bawah dan halaman WebView menyesuaikan
+  saat keyboard muncul, tidak lagi tertutup keyboard.
+
 ## [1.5.4] - 2026-12-26
 
 ### Diperbaiki

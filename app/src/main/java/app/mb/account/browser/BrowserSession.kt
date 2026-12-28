@@ -1,12 +1,10 @@
 package app.mb.account.browser
 
 import android.app.Activity
-import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Environment
 import android.os.Message
 import android.view.View
 import android.view.ViewGroup
@@ -593,27 +591,20 @@ class BrowserSession(
         contentDisposition: String?,
         mimeType: String?,
     ) {
-        runCatching {
-            val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
-            val request = DownloadManager.Request(Uri.parse(url))
-                .setTitle(fileName)
-                .setMimeType(mimeType)
-                .setNotificationVisibility(
-                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED,
-                )
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-                .setAllowedOverMetered(true)
-                .setAllowedOverRoaming(true)
-            userAgent?.let { request.addRequestHeader("User-Agent", it) }
-            Profiles.cookieManager(account).getCookie(url)?.let {
-                request.addRequestHeader("Cookie", it)
-            }
-            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            manager.enqueue(request)
-            Toast.makeText(context, fileName, Toast.LENGTH_SHORT).show()
-        }.onFailure {
-            Toast.makeText(context, "Unduhan gagal", Toast.LENGTH_SHORT).show()
-        }
+        val item = Downloads.enqueue(
+            context = context,
+            url = url,
+            userAgent = userAgent,
+            contentDisposition = contentDisposition,
+            mimeType = mimeType,
+            cookie = Profiles.cookieManager(account).getCookie(url),
+            accountName = account.name,
+        )
+        Toast.makeText(
+            context,
+            "Mengunduh ${item.fileName}",
+            Toast.LENGTH_SHORT,
+        ).show()
     }
 
     /**
