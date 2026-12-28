@@ -302,19 +302,24 @@ fun BrowserScreen(
                         // can still scroll up; until it answers the
                         // drag is not consumed, so inner scrolling
                         // stays seamless.
-                        @Suppress("DEPRECATION")
-                        val scale = webView.scale.takeIf { it > 0f } ?: 1f
-                        val cssX = event.x / scale
-                        val cssY = event.y / scale
+                        // Probe every scrollable element, not just the
+                        // one under the finger: SPA shells (chat apps)
+                        // keep scrollingElement at 0 while an inner
+                        // container holds the real scroll position, and
+                        // elementFromPoint can hit overlays/composers.
+                        // Any inner scroller not at its top means this
+                        // drag belongs to the page, never to refresh.
                         webView.evaluateJavascript(
                             "(function(){try{" +
                                 "var se=document.scrollingElement;" +
                                 "if(se&&se.scrollTop>0)return '1';" +
-                                "var el=document.elementFromPoint($cssX,$cssY);" +
-                                "while(el){if(el.scrollTop>0&&" +
-                                "el.scrollHeight>el.clientHeight)return '1';" +
-                                "el=el.parentElement}" +
-                                "return '0'}catch(e){return '0'}})()",
+                                "var all=document.querySelectorAll('*');" +
+                                "for(var i=0;i<all.length;i++){" +
+                                "var el=all[i];" +
+                                "if(el.scrollTop>0&&" +
+                                "el.scrollHeight>el.clientHeight+1)" +
+                                "return '1'}" +
+                                "return '0'}catch(e){return '1'}})()",
                         ) { result ->
                             pullGesture.onProbeResult(result == "\"1\"")
                             pullDistance = pullGesture.pullDistance

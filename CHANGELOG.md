@@ -4,6 +4,15 @@ Semua perubahan penting MB Account dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.6.1] - 2026-12-29
+
+### Diperbaiki
+
+- Tarik ke bawah di tengah halaman tidak lagi memicu refresh: probe
+  scroll sekarang memeriksa semua elemen scrollable di halaman (shell
+  SPA/chat menyimpan posisi scroll di container dalam), bukan hanya
+  elemen di bawah jari. Refresh hanya saat benar-benar di paling atas.
+
 ## [1.6.0] - 2026-12-29
 
 ### Ditambahkan
